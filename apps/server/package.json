@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file=.env src/index.js",
-    "test": "node --test --test-concurrency=1"
+    "test": "node --test --test-concurrency=1",
+    "demo:resolver": "node scripts/demoResolver.js"
   },
   "dependencies": {
     "better-sqlite3": "^13.0.3",

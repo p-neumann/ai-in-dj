@@ -17,6 +17,11 @@ out/
 *.sqlite
 *.sqlite3
 *.db
+*.db-wal
+*.db-shm
+
+# Resolver demo throwaway database (apps/server/scripts/demoResolver.js)
+apps/server/.demo/
 
 # Dev proxy runtime state (not a secret, just noisy local state)
 request-count.json
