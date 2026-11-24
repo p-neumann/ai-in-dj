@@ -22,8 +22,8 @@
 // The prompts, parsing and filtering are engine/eraResolverBatch.js,
 // called unchanged.
 //
-// Not here yet: picking which queued job runs next (one per user, global
-// cap) and the HTTP routes - Phase 7 steps 4-5.
+// Picking which queued job runs next (one per user, global cap) is
+// resolverScheduler.js. Not here yet: the HTTP routes - Phase 7 step 5.
 
 import { resolveArtistEraBatch, resolveTitleEraBatch } from "../engine/eraResolverBatch.js";
 import { inferArtistEra } from "../engine/artistLookup.js";
@@ -159,16 +159,20 @@ function toCheckpoint(batch, results, wrapper) {
 //   sleep       injectable wait, for tests
 //   onProgress  (job, info) => void after every saved batch
 //   providerOptions  passed to wrapProviderForResolver (timeout, retries)
+//   shouldStop  () => boolean, checked before each batch; true = the
+//               server is shutting down: the job goes back to "queued"
+//               (not cancelled) and resumes from its cursor next start
 //
 // Returns the final job. Never throws for provider trouble - that is a
 // failed batch. An unexpected store error marks the job failed.
-export async function runResolverJob(store, jobId, { provider, pacingMs = RESOLVER_PACING_MS, sleep = defaultSleep, onProgress = null, providerOptions = {} } = {}) {
+export async function runResolverJob(store, jobId, { provider, pacingMs = RESOLVER_PACING_MS, sleep = defaultSleep, onProgress = null, providerOptions = {}, shouldStop = null } = {}) {
   if (!provider) throw new Error("runResolverJob needs a provider");
   store.markRunning(jobId);
   try {
     for (;;) {
       let job = store.getJobById(jobId);
       if (job.cancelRequested) return store.finishJob(jobId, "cancelled");
+      if (shouldStop && shouldStop()) return store.requeueJob(jobId);
 
       const batch = store.getNextBatch(jobId);
       if (!batch) {

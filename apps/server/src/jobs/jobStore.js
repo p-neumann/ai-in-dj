@@ -199,10 +199,21 @@ export function openJobStore({ path = process.env.RESOLVER_DB_PATH, now = Date.n
   // titleCandidates: [{ artist, title }] - raw titles per artist, kept for
   //   the title phase.
   // idempotencyKey: same owner + same key returns the existing job.
+  // One active job per owner (CLAUDE.md 6.6, Phase 7 step 4): if the owner
+  // already has a queued or running job, throw JOB_ALREADY_ACTIVE with that
+  // job's ID in err.activeJobId. Checked inside the transaction so two
+  // requests at the same moment can't both create one. The idempotency
+  // check comes first, so a retried request gets its own job back.
   const createJobTx = db.transaction((ownerId, artistNames, titleCandidates, idempotencyKey, batchSize) => {
     if (idempotencyKey) {
       const existing = q.jobByIdemKey.get(ownerId, idempotencyKey);
       if (existing) return { job: rowToJob(existing), created: false };
+    }
+    const active = q.activeJobForOwner.get(ownerId);
+    if (active) {
+      const err = new JobStoreError("JOB_ALREADY_ACTIVE", "owner already has an active resolver job");
+      err.activeJobId = active.job_id;
+      throw err;
     }
     const jobId = "j_" + randomUUID();
     const t = now();
@@ -411,6 +422,19 @@ export function openJobStore({ path = process.env.RESOLVER_DB_PATH, now = Date.n
     return resetInterruptedTx();
   }
 
+  // Server shutting down on purpose: running -> queued, so the next start
+  // resumes it from its cursor (same outcome as a crash, but tidy).
+  const requeueTx = db.transaction((jobId) => {
+    const row = requireJob(jobId);
+    if (row.status !== "running") throw new JobStoreError("BAD_STATE", "job is " + row.status + ", not running");
+    setStatus(jobId, "queued");
+    return rowToJob(q.jobById.get(jobId));
+  });
+
+  function requeueJob(jobId) {
+    return requeueTx(jobId);
+  }
+
   return {
     createJob,
     getJob,
@@ -428,6 +452,7 @@ export function openJobStore({ path = process.env.RESOLVER_DB_PATH, now = Date.n
     finishJob,
     requestCancel,
     resetInterruptedJobs,
+    requeueJob,
     close: () => db.close()
   };
 }
