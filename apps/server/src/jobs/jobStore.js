@@ -246,6 +246,14 @@ export function openJobStore({ path = process.env.RESOLVER_DB_PATH, now = Date.n
     return rowToJob(q.jobById.get(jobId));
   }
 
+  // Same owner + same Idempotency-Key -> that job, else null. The route
+  // checks this before anything else so a retried request gets its job
+  // back even if the library was re-synced in between.
+  function getJobByIdempotencyKey(ownerId, idempotencyKey) {
+    if (!idempotencyKey) return null;
+    return rowToJob(q.jobByIdemKey.get(ownerId, idempotencyKey));
+  }
+
   function getActiveJobForOwner(ownerId) {
     return rowToJob(q.activeJobForOwner.get(ownerId));
   }
@@ -439,6 +447,7 @@ export function openJobStore({ path = process.env.RESOLVER_DB_PATH, now = Date.n
     createJob,
     getJob,
     getJobById,
+    getJobByIdempotencyKey,
     getActiveJobForOwner,
     listJobsByStatus,
     countRunningJobs,

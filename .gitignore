@@ -23,6 +23,9 @@ out/
 # Resolver demo throwaway database (apps/server/scripts/demoResolver.js)
 apps/server/.demo/
 
+# Resolver job database for the running dev server (apps/server/src/index.js)
+apps/server/.data/
+
 # Dev proxy runtime state (not a secret, just noisy local state)
 request-count.json
 
