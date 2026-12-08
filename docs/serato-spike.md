@@ -8,6 +8,13 @@ on 2026-10-07 and 2026-10-12/13. Checks 2, 3 and 4 answered on this platform
 re-ran the load/play tests with a corrected method and **overturned several
 2026-10-07 conclusions** — see "What changed on 2026-10-12" below.
 
+**Update 2026-12-07: Phase 8a re-run on macOS** (Serato DJ Lite 5.1.0,
+macOS 27.0, tested by Ranjish 2026-11-23/24). All four checks are feasible
+on that setup and nothing is blocked; see "macOS results (Phase 8a)" below.
+Still **not** confirmed on Mike's Serato DJ Pro 5.0.0 / macOS Sonoma, and
+Mike has **not yet approved** the findings (CLAUDE.md §9 human gate for
+8b–8e).
+
 **Environment for every finding below:** Serato DJ **Lite 4.0.10.213**
 (version as recorded by Serato itself in `history_entry.app_version`),
 Windows 11, against Serato's own bundled demo tracks and scratch samples — a
@@ -290,12 +297,127 @@ it installed. Serato DJ Lite was installed on 2026-10-06 to unblock this spike.
 Whether Lite is sufficient, or whether the full version is needed to answer
 checks 2–4 properly, is still open.
 
+## macOS results (Phase 8a)
+
+**Source:** Ranjish's report "CCDJ Phase 8a: Serato checks on a Mac" (PDF,
+marked draft for review; kept by Ranjish, not in the repo), summarized here.
+Runbook: `docs/design-notes/phase-8-serato-plan.md`.
+
+**Environment:** Serato DJ **Lite 5.1.0** (build 5.1.0.25, also recorded by
+Serato in `history_entry.app_version`), no controller (`device = Offline`) ·
+macOS **27.0** (26A8425) · Apple Silicon (arm64) · Node 26.13.1, sqlite3
+3.54.0, Electron 44.7.0 from `apps/desktop/node_modules` (that copy had been
+re-signed ad-hoc on the Mac). Ranjish did the Serato actions; Claude Code ran
+the scripts and queries.
+
+**Test library:** Serato's bundled demo tracks and samples, plus four free test
+songs in `~/Music/CCDJ-Serato-Test/`. Never a real collection.
+
+**Method:** same as the Windows spike. Databases were read only from SHA-256
+checked copies, opened read-only. The Deck Watcher copied the three database
+files about every second. Nothing was written inside Serato's folders except
+the test `.crate` files in check 4, after a hash-verified backup. Every
+observation is labelled loaded, played, selected or simulated; nothing was
+simulated.
+
+### Where Serato keeps its files on macOS
+
+| Location | What it is | Same as Windows? |
+|---|---|---|
+| `~/Library/Application Support/Serato/Library/master.sqlite`, `root.sqlite` | Live library (SQLite, WAL mode while Serato runs) | Same, Mac equivalent of `%LOCALAPPDATA%` |
+| `…/Serato/Library/Backups/*.sqlite-backup-<date>_<time>.zip` | Serato's own zipped database backups, seen written at quit | New (not recorded on Windows) |
+| `~/Music/_Serato_/` | `database V2`, `Subcrates/*.crate`, `neworder.pref`, `Export Backups/`, `Logs/` (one per launch); no `History` folder | Same |
+| `…/Serato/Serato DJ/user_tokens.json` | Serato account tokens. **Not opened** | Same rule |
+| `~/Music/_Serato_Backup/` | A full copy of `_Serato_`, timestamped at one Serato quit; not updated at later quits. Ranjish doesn't remember creating it | New; origin uncertain |
+
+### Results
+
+| Check | macOS result | Compared with Windows |
+|---|---|---|
+| **1. Library access** | **Feasible** (external drives uncertain). Same tables (`asset`, `history_entry`, `history_session`, `container`, `container_asset`, `location`, `location_container`); `asset` also has `length_ms`, `explicit`, `remixer`, `label`. **Full-path rule found for the startup disk: path = `/` + `asset.portable_id`** (25 of 25 rows point to existing files; `location.path` is NULL). Crates: `container_asset` → `location_container` → `container` (`type = 1`). | Same; the path rule was open on Windows |
+| **2. Deck load detection** | **Feasible** (selection uncertain). A load shows as a new `history_entry` row with the right deck (5 of 5, plus 3 of 3 drag-out loads), seen within 1.4 s at 1 s polling. `end_time = -1` means still loaded; replacing a track closes the old row in the same write, an eject closes it within ~1 s. A load does **not** raise `dj_play_count`; a real play does. Pause changes no row. 0 read errors in 13,152 polls. | Same; eject and play are new and clearer |
+| **3. Two-way drag** | **Feasible.** Drag in (11 drops from library list, crates and a deck): only `types: ["Files"]`; `webUtils.getPathForFile` gives the full path. No `text/plain` or `text/uri-list`. The source (library vs crate vs deck) can't be told apart. Drag out (`webContents.startDrag`): onto a deck loads it; onto a crate adds the track once (no duplicates). The window never learns where a drag out landed. **The window receives its own drags as full drops** (7 accidental self-drags). | Different payload (Windows also sent text); self-drags much stronger on Mac |
+| **4. Crate export** | **Feasible with a constraint.** A `.crate` written while Serato is closed is imported at next launch (file left unchanged). One written while it runs is not shown. **New:** Lite 5.1 on macOS rewrites every crate file and `neworder.pref` about **30 s after any crate or library change** during the session (seen 6 times); deck loads don't trigger it. An **M3U dropped on empty crate-panel space** creates a crate named after the file, while Serato runs. | Partly different: on Windows the export ran at quit |
+
+Smaller observations:
+- Field coverage on the demo library: BPM 11/25, key 15/25, genre 15/25, year 11/25, `length_sec` 0/25. Key notation is mixed (`Em`, `9A`). Coverage on a real library is unknown.
+- **Apple Music:** Lite synced Apple Music into its own crate (`Music`, `type = 4`) at launch, so library rows can come from outside `_Serato_` and outside folders the DJ chose.
+- A new `history_session` starts with each launch.
+- Every drag out printed `sandbox_extension_consume failed: 1 (Operation not permitted)`, and each launch printed a `sandbox_extension_issue_file failed` warning. Drags worked anyway. Not yet checked on an unmodified (not re-signed) Electron.
+- No macOS privacy prompt was reported for the terminal, Node, sqlite3 or Electron. Earlier grants on that Mac aren't recorded, so re-check on a clean user account (Phase 10).
+
+### What this means for the Phase 8 code
+
+- **8b (library import):** read from a copy of `master.sqlite`; path = `/` + `portable_id` on the startup disk. External drives and Apple Music tracks need Mike's answers first.
+- **8c (drag):** read a dropped song's location from the dropped File (`webUtils.getPathForFile`), not from text. **Ignore the app's own drags**, or a result dragged over the drop zone becomes a reseed. Drag start is the only drag-out signal (fits R7's count-on-dragstart); Deck Watcher confirms deck loads afterwards.
+- **8d (Deck Watcher):** react to **loads** (`history_entry` rows with `end_time = -1`), not plays or selections.
+- **8e (crate export):** write `.crate` files only while Serato is closed, or use an M3U drag onto the crate panel while it runs. Which one is Mike's call.
+
+### Still open after 8a
+
+- **Not tested:** a `.crate` written while Serato runs, followed by a crate change in the same session (would it be deleted, as on Windows?). Uncertain.
+- **Not checked:** one export (20:12:25) came ~30 s after a drag-out deck load, so a load started from outside Serato may count as a change.
+- **Not checked:** whether the sandbox warnings in check 3 also appear on an unmodified Electron.
+- **Unknown:** what created `_Serato_Backup`.
+- **Test leftovers on Ranjish's Mac** (to remove inside Serato, not by deleting files, since Serato would re-export them): crates CCDJ Spike Test / Live / M3U; three test songs in the library; two samples added to "Serato Scratch Samples"; copies in `/tmp/ccdj-8a-*`.
+
+### Still to confirm on Mike's Serato DJ Pro 5.0.0 (Sonoma 14.6.1, arm64)
+
+Lite 5.1.0 on macOS 27 differs from Mike's setup in edition, version and macOS.
+
+1. Same library location, tables and `/` + `portable_id` path rule (and how external drives look).
+2. Same Deck Watcher signals **with a controller connected**; Pro has more decks.
+3. When Pro exports: also ~30 s after crate changes mid-session? Does a deck load trigger it?
+4. Does an M3U dropped on empty crate-panel space create a crate (Mike's own tip)?
+5. Same `["Files"]`-only drag payload on Sonoma.
+
+Any test on Mike's Mac uses a test library, never his real music.
+
+### Status for 8a
+
+| Check | macOS result (Lite 5.1.0) |
+|---|---|
+| 1 Library access | Feasible (external drives uncertain) |
+| 2 Deck load detection | Feasible (selection uncertain) |
+| 3 Two-way drag | Feasible |
+| 4 Crate export | Feasible with a constraint (`.crate` only while Serato is closed, or M3U drag while it runs; deletion of a mid-session `.crate` uncertain) |
+
+Nothing is blocked on Lite 5.1.0 / macOS 27. **Mike approves these findings
+before 8b–8e are built on them** (CLAUDE.md §8.4, §9). The Pro 5.0.0 items
+above are confirmed afterwards: each piece is done only once the Pro item it
+depends on is confirmed (1 → 8b, 2 → 8d, 3 and 4 → 8e, 5 → 8c). This is the
+team's rule; the Phase 8 gate itself asks for "verified on macOS", and the
+beta (CLAUDE.md 11.3) runs on Mike's Pro setup. Pro check 1 should be done
+early, since 8b depends on it most.
+Questions for him are below.
+
 ## Questions for Mike (raised by this spike)
 1. **Which Serato DJ version and edition does he run, on which macOS?** The
    SQLite library found here may not exist in older versions; if his version
    only has `_Serato_`, the deck-detection route found here does not apply.
+   *Answered 2026-11-09: Serato DJ **Pro 5.0.0** (build 5001236, arm64) on
+   macOS **Sonoma 14.6.1**.*
 2. With his permission, where do `master.sqlite` / `root.sqlite` live on his
    Mac (only the location and file names — not the contents)?
+   *2026-12-07: covered by Pro check 1 above.*
+
+Added after 8a (2026-12-07; to be sent to Mike by email):
+
+3. **Approve the findings** for checks 1–4 above, and accept the Deck Watcher
+   risk: it relies on Serato's private, undocumented database, so a Serato
+   update could break it; CCDJ would then show "unavailable" and seeding falls
+   back to manual drops.
+4. **External drives:** does he keep music on them? The path rule is only
+   verified for the startup disk.
+5. **Apple Music:** does he sync it into Serato, and should CCDJ import those
+   tracks or skip them?
+6. **Crates during a gig:** drag an M3U onto Serato's crate panel, write
+   crates only while Serato is closed, or queue them until it closes?
+7. **M3U tip on Pro 5.0.0:** dropped on empty crate-panel space, does it make
+   a crate named after the file? Dropped on an existing crate, does it add the
+   songs there?
+8. **`_Serato_Backup`:** does he know this folder? Is it a Serato feature he
+   uses?
 
 ## Next step when this resumes
 1. Ask Mike the questions above; nothing here transfers to his setup until
@@ -307,6 +429,12 @@ checks 2–4 properly, is still open.
    alternative (check 3), with the team and Mike before Phase 8e is designed.
 4. Phase 8a: re-run checks 2–4 on a Mac with Mike's Serato version, using the
    same method and `spikes/serato/drag-test/`.
+
+*Status 2026-12-07:* (1) this doc has been shared with Mike (Hannah). (2) The
+path rule is found for the macOS startup disk; external drives are still
+open. (3) Still to raise with Mike: question 6 above. (4) 8a done on a Mac,
+but with Serato DJ **Lite 5.1.0**, not Mike's Pro 5.0.0; see "Still to
+confirm on Mike's Serato DJ Pro 5.0.0".
 
 ## Recommendation
 Deck Watcher is **feasible on Serato DJ Lite 4.0.10 for Windows**: reading a
@@ -329,3 +457,11 @@ other than a deck load confirmed by Deck Watcher.
 **Do not build Deck Watcher or crate export against this yet.** CLAUDE.md 8.3's rule still
 stands: none of this is a Serato API, and none of it may be assumed to hold on
 macOS or in Mike's version until Phase 8a re-confirms it.
+
+**Update 2026-12-07 (after 8a):** all four results hold on macOS with
+Serato DJ Lite 5.1.0, with two changes for the design: a Mac drop carries the
+file only (no text), and Serato rewrites its crate files about 30 s after any
+crate change during the session, so a `.crate` written mid-gig is not safe.
+The rule above still applies until **Mike approves** the 8a findings: no
+8b–8e code before that. The Pro 5.0.0 items are confirmed afterwards, before
+each piece counts as done.
