@@ -15,6 +15,12 @@ Still **not** confirmed on Mike's Serato DJ Pro 5.0.0 / macOS Sonoma, and
 Mike has **not yet approved** the findings (CLAUDE.md §9 human gate for
 8b–8e).
 
+**Update 2026-12-08: Mike approved the 8a findings** (decision 0024), so
+8b–8e can be built. His setup and choices are in "Mike's setup and answers"
+below. Two of them change the plan: almost all his music is on an external
+drive with **its own Serato library**, which 8a never looked at, and CCDJ
+will **not write `.crate` files** (M3U only).
+
 **Environment for every finding below:** Serato DJ **Lite 4.0.10.213**
 (version as recorded by Serato itself in `history_entry.app_version`),
 Windows 11, against Serato's own bundled demo tracks and scratch samples — a
@@ -391,6 +397,48 @@ beta (CLAUDE.md 11.3) runs on Mike's Pro setup. Pro check 1 should be done
 early, since 8b depends on it most.
 Questions for him are below.
 
+## Mike's setup and answers (2026-12-08)
+
+**Sources:** Mike's emails to Hannah in November (his setup), and his
+2026-12-08 reply approving the 8a findings (recorded in
+`docs/decisions/0024-mike-approves-phase-8a-serato-findings.md`). All of this
+is **reported by Mike**; none of it has been checked on his Mac yet.
+
+### His setup
+
+- **Serato DJ Pro 5.0.0** (build 5001236, arm64) on **macOS Sonoma 14.6.1**, Apple Silicon.
+- **On the Mac:** `master.sqlite` (about 181 MB, so a much larger library than the 8a demo set) and `root.sqlite` in `~/Library/Application Support/Serato/Library`, next to a **`spotify.sqlite`** file. The `database V2` in `~/Music/_Serato_` was last updated **Oct 11**, while `master.sqlite` was updated Nov 9; Mike thinks that `database V2` only covers tracks stored on the Mac, so it is **not** a full export.
+- **External drive "VideoDJQ"**, which holds almost all of his music, has **its own Serato folder at its root**:
+  - its own `database V2` (about 32 MB),
+  - a `Subcrates` folder,
+  - a **`Library` folder with `location.sqlite`** (about 39 MB) plus zipped backups of it.
+- **New downloads** go into a **DJ Downloads** folder on the Mac's Desktop (about 355 GB, 2,474 items), so his tracks are in two places.
+- **Formats:** mostly **mp4 video**. CCDJ should handle mp3, mp4, m4a, wav, mov, and anything else Serato supports.
+- **Paths:** tracks on the drive have paths starting with `/Volumes/VideoDJQ/`. Mike believes Serato stores them relative to the drive. CCDJ must rebuild full paths (also for M3U export) and handle the drive being unplugged or renamed.
+- He wants **configurable music-folder paths** so tracks play.
+
+**What 8a did not cover:** the drive's own Serato library. 8a's path rule
+(`/` + `asset.portable_id`) is verified for the Mac's startup disk only, and
+nobody has looked inside a drive's `Library/location.sqlite`. Since that is
+where most of Mike's library lives, it is **the first thing to investigate in
+8b**, and Pro check 1 must include an external drive.
+
+### His choices for 8b–8e
+
+| Area | Mike's choice |
+|---|---|
+| Library (8b) | Read the **whole library ("All")**, not just crates, from **every Serato folder** CCDJ can find: the Mac's and each connected drive's. Keep **"add a folder"** as a backup for music outside Serato. |
+| `_Serato_Backup` (8b) | Serato makes it automatically as an occasional backup. **Read only Serato's live files, never the backup.** |
+| Apple Music / iTunes (8b) | He doesn't use "Show iTunes Library", but other DJs do: an **on/off setting**. |
+| Deck Watcher / Auto Seed (8d) | OK. Auto Seed uses the **most recent load into either deck**. The risk of a Serato update breaking it is OK for version 1. |
+| Drag (8c) | OK, counted at drag start. |
+| Crates (8e) | **M3U is the only way**, whether Serato is open or closed, so DJs never wonder where a crate went. A **drag handle** in CCDJ goes straight onto Serato's crate panel (no Finder), with a tooltip such as "Drag onto Serato's crate panel". CCDJ does **not** write `.crate` files. |
+
+**8e risks to test first** (not covered by 8a; also in decision 0024):
+dragging the M3U from CCDJ's own window (8a dragged it from Finder); M3U
+import on Pro 5.0.0 (Pro check 4); a crate name that already exists; mp4
+files in the M3U.
+
 ## Questions for Mike (raised by this spike)
 1. **Which Serato DJ version and edition does he run, on which macOS?** The
    SQLite library found here may not exist in older versions; if his version
@@ -401,23 +449,34 @@ Questions for him are below.
    Mac (only the location and file names — not the contents)?
    *2026-12-07: covered by Pro check 1 above.*
 
-Added after 8a (2026-12-07; to be sent to Mike by email):
+Added after 8a (2026-12-07). Sent to Mike by email on 2026-12-08, except
+question 7; **answered 2026-12-08** (see "Mike's setup and answers" and
+decision 0024):
 
 3. **Approve the findings** for checks 1–4 above, and accept the Deck Watcher
    risk: it relies on Serato's private, undocumented database, so a Serato
    update could break it; CCDJ would then show "unavailable" and seeding falls
-   back to manual drops.
+   back to manual drops. *Answered: OK to all four, and OK to the risk for
+   version 1.*
 4. **External drives:** does he keep music on them? The path rule is only
-   verified for the startup disk.
+   verified for the startup disk. *Answered (from his November emails): yes,
+   almost all music is on "VideoDJQ", which has its own Serato library.*
 5. **Apple Music:** does he sync it into Serato, and should CCDJ import those
-   tracks or skip them?
+   tracks or skip them? *Answered: he doesn't, but other DJs do; an on/off
+   setting.*
 6. **Crates during a gig:** drag an M3U onto Serato's crate panel, write
    crates only while Serato is closed, or queue them until it closes?
+   *Answered: M3U is the only way, through a drag handle.*
 7. **M3U tip on Pro 5.0.0:** dropped on empty crate-panel space, does it make
    a crate named after the file? Dropped on an existing crate, does it add the
-   songs there?
+   songs there? *Not sent; deferred to 8e (Pro check 4). Mike's earlier note
+   that "Serato 5.0 added M3U playlist import" suggests yes, untested.*
 8. **`_Serato_Backup`:** does he know this folder? Is it a Serato feature he
-   uses?
+   uses? *Answered: Serato makes it automatically as an occasional backup;
+   CCDJ must never read it.*
+
+Still open from Mike: an earlier email of his raised Serato 5.0's **Explicit
+column**; the text received was cut off, so the question isn't recorded yet.
 
 ## Next step when this resumes
 1. Ask Mike the questions above; nothing here transfers to his setup until
@@ -465,3 +524,9 @@ crate change during the session, so a `.crate` written mid-gig is not safe.
 The rule above still applies until **Mike approves** the 8a findings: no
 8b–8e code before that. The Pro 5.0.0 items are confirmed afterwards, before
 each piece counts as done.
+
+**Update 2026-12-08:** Mike approved (decision 0024); 8b–8e may be built.
+Crate export will **not** use `.crate` files: Mike chose M3U through a drag
+handle as the only route, so the `.crate` constraint above no longer shapes
+8e. The first 8b task is the external drive's own Serato library
+(`Library/location.sqlite`), which 8a did not cover.
