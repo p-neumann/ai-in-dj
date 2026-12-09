@@ -21,6 +21,10 @@ below. Two of them change the plan: almost all his music is on an external
 drive with **its own Serato library**, which 8a never looked at, and CCDJ
 will **not write `.crate` files** (M3U only).
 
+**Update 2026-12-09: Windows path rule found** (`C:/` + `portable_id`, 19 of
+19 files); see "Windows path rule (8b Step A)" below. External drives are
+still open.
+
 **Environment for every finding below:** Serato DJ **Lite 4.0.10.213**
 (version as recorded by Serato itself in `history_entry.app_version`),
 Windows 11, against Serato's own bundled demo tracks and scratch samples — a
@@ -438,6 +442,41 @@ where most of Mike's library lives, it is **the first thing to investigate in
 dragging the M3U from CCDJ's own window (8a dragged it from Finder); M3U
 import on Pro 5.0.0 (Pro check 4); a crate name that already exists; mp4
 files in the M3U.
+
+## Windows path rule (8b Step A, 2026-12-09)
+
+**Environment:** Serato DJ Lite 4.0.10.213 (from `history_entry.app_version`),
+Windows 11, the same demo library as the October spike (19 tracks). Serato
+was closed (no `-wal`/`-shm`). `master.sqlite` and `root.sqlite` were copied
+to a scratch folder, SHA-256 checked, and opened read-only. Nothing in
+Serato's folders was changed; `user_tokens.json` was not opened.
+
+- **Path rule on the system drive: `C:/` + `asset.portable_id`**: 19 of 19
+  files exist (e.g. `Users/<user>/Music/_Serato_/Imported/...mp3`). The only
+  `location` row has `path = NULL` and a uuid, so the system drive is implied,
+  not stored. This matches the Mac rule (`/` + `portable_id`): one rule with a
+  per-OS root. External drives are not covered (Step B, USB stick).
+- **Same tables as the Mac** (`asset`, `location`, `container`,
+  `container_asset`, `location_container`, `history_entry`,
+  `history_session`), plus about 40 internal tables 8b doesn't need.
+- **Fields for import (`asset`):** `artist`, `name` (title), `bpm`, `key`,
+  `genre`, `year` (stored as text), `length_ms`, `dj_play_count`,
+  `file_name`, `type`, `format`, `time_added`, `is_missing`, `is_corrupt`,
+  plus `remixer`, `label`, `album`, `comments`, `grouping`.
+- **Coverage on the demo tracks:** BPM 11/19, key 15/19, genre 15/19, year
+  9/19, `length_ms` 11/19, **`length_sec` 0/19**, so duration should come
+  from `length_ms`. Keys are mixed notation (`Am`, `9A`, `Ebm`) and need the
+  existing key normalizer.
+- **Crates:** `container.type = 1`; membership via `container_asset` →
+  `location_container` → `container` (same as the Mac). 8b doesn't need crates.
+- **iTunes and streaming:** `container` has root rows for iTunes, Apple Music,
+  Spotify, Tidal, Beatport, Beatsource, SoundCloud, Streaming Search and
+  Streaming Temporary (`type = 0`). This library has no such tracks, so how
+  they are marked is unknown; `third_party_type` is 0 for every track here and
+  may be the marker. To check on Ranjish's Mac, where 8a saw Apple Music synced
+  (Pro check 1, Prompt 1 step 5 in `docs/design-notes/phase-8-pro-checks.md`).
+
+Demo library only: field coverage on a real library is still unknown.
 
 ## Questions for Mike (raised by this spike)
 1. **Which Serato DJ version and edition does he run, on which macOS?** The
