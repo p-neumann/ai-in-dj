@@ -40,6 +40,13 @@ export interface HistoryRow {
   id: number;
   timestamp: number;
   entry: unknown;
+  note: string | null;
+  sessionTag: string | null;
+}
+
+export interface HistoryDateCount {
+  dateKey: string;
+  count: number;
 }
 
 export interface ShowInFinderResult {
@@ -172,6 +179,24 @@ export interface ExportResult {
   filePath?: string;
 }
 
+// B2 (CLAUDE2.md, 2026-12-09): general save-text-to-file capability -
+// deliberately separate from ExportResult/export above, which is
+// track-export-specific. The renderer never dictates where the file
+// actually lands - only content and a suggested default name/folder;
+// the user picks the real destination in the native save dialog.
+export interface SaveTextFileOptions {
+  content: string;
+  defaultFileName: string;
+  defaultFolder?: string;
+  filters?: Array<{ name: string; extensions: string[] }>;
+  title?: string;
+}
+
+export interface SaveTextFileResult {
+  cancelled: boolean;
+  filePath?: string;
+}
+
 const api = {
   library: {
     importFromFile: (): Promise<LibraryImportResult> => ipcRenderer.invoke("library:importFromFile"),
@@ -197,9 +222,16 @@ const api = {
   },
   history: {
     // Piece 20 - returns the new row's real id now, not just `true`.
-    append: (entry: unknown): Promise<number> => ipcRenderer.invoke("history:append", entry),
+    append: (entry: unknown, sessionTag: string | null = null): Promise<number> => ipcRenderer.invoke("history:append", entry, sessionTag),
     update: (id: number, patch: Record<string, unknown>): Promise<boolean> => ipcRenderer.invoke("history:update", id, patch),
-    list: (limit: number): Promise<HistoryRow[]> => ipcRenderer.invoke("history:list", limit)
+    list: (limit: number): Promise<HistoryRow[]> => ipcRenderer.invoke("history:list", limit),
+    // History panel, Piece B (CLAUDE2.md, 2026-12-09) - replaces the
+    // load-everything-up-to-200 panel. Neither of these has a cap.
+    listDateCounts: (): Promise<HistoryDateCount[]> => ipcRenderer.invoke("history:listDateCounts"),
+    listByDate: (dateKey: string): Promise<HistoryRow[]> => ipcRenderer.invoke("history:listByDate", dateKey),
+    // B6 (CLAUDE2.md, 2026-12-09) - listAll has no limit parameter at all.
+    listAll: (): Promise<HistoryRow[]> => ipcRenderer.invoke("history:listAll"),
+    clearAll: (): Promise<number> => ipcRenderer.invoke("history:clearAll")
   },
   // R18 - keeps the prototype's own function names.
   showInFinder: (trackId: number): Promise<ShowInFinderResult> =>
@@ -254,7 +286,11 @@ const api = {
       allTracksForJson: ExportJsonTrackInput[];
       extraJson: Record<string, unknown>;
     }): Promise<ExportResult> => ipcRenderer.invoke("files:exportPlaylistTracks", params)
-  }
+  },
+  // B2 - general, not export-specific. B6 and anything later call this
+  // directly rather than growing their own Blob-and-anchor equivalent.
+  saveTextToFile: (options: SaveTextFileOptions): Promise<SaveTextFileResult> =>
+    ipcRenderer.invoke("files:saveTextToFile", options)
 };
 
 if (process.contextIsolated) {

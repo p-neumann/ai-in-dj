@@ -93,6 +93,29 @@ export function listHistory(db: Database.Database, limit: number): HistoryRow[] 
   return rows.map(rowToHistoryRow);
 }
 
+// B6 (CLAUDE2.md, 2026-12-09) - "Export All History" must mean ALL.
+// Guaranteed by construction, not by a large enough number: there is no
+// LIMIT clause anywhere in this query, and no limit PARAMETER exists on
+// this function's signature for a caller to misuse. Tested against 500
+// rows in history.test.js - well past the old 200-row cap just fixed
+// and Mike's own never-ported 300-row cap (R23).
+export function listAllHistory(db: Database.Database): HistoryRow[] {
+  const rows = db
+    .prepare("SELECT id, timestamp, entry, note, sessionTag FROM history ORDER BY id ASC")
+    .all() as Array<{ id: number; timestamp: number; entry: string; note: string | null; sessionTag: string | null }>;
+  return rows.map(rowToHistoryRow);
+}
+
+// B6 - source's clearHistory (1667) is one line, no confirmation at
+// all: setSessionHistory([]);persistHistory([]). The confirmation is
+// built in the renderer (HistoryPopup.tsx), a deliberate deviation per
+// Ranjish's explicit instruction, not a port. This function itself
+// stays a bare, unconditional delete - the safety belongs at the one
+// point a human decides, not duplicated here.
+export function clearAllHistory(db: Database.Database): number {
+  return db.prepare("DELETE FROM history").run().changes;
+}
+
 export interface HistoryDateCount {
   dateKey: string; // "YYYY-MM-DD", local calendar day
   count: number;

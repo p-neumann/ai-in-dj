@@ -18,7 +18,8 @@ import {
   clearAllTracks
 } from "./db/tracks.ts";
 import { getPreference, setPreference } from "./db/preferences.ts";
-import { appendHistoryEntry, updateHistoryEntry, listHistory } from "./db/history.ts";
+import { appendHistoryEntry, updateHistoryEntry, listHistory, listHistoryDateCounts, listHistoryByDate, listAllHistory, clearAllHistory } from "./db/history.ts";
+import { saveTextToFile, type SaveTextFileOptions, type SaveTextFileResult } from "./files/saveTextToFile.ts";
 import {
   buildCsv,
   buildM3u,
@@ -162,9 +163,20 @@ export function registerHistoryIpc(db: Database.Database): void {
   // now, instead of just `true`, so the renderer can patch this exact
   // entry later (a vote, a thumbs-up reseed) without needing source's
   // own find-by-result-name heuristic.
-  ipcMain.handle("history:append", (_event, entry: unknown) => appendHistoryEntry(db, entry));
+  ipcMain.handle("history:append", (_event, entry: unknown, sessionTag: string | null = null) => appendHistoryEntry(db, entry, sessionTag));
   ipcMain.handle("history:update", (_event, id: number, patch: Record<string, unknown>) => updateHistoryEntry(db, id, patch));
   ipcMain.handle("history:list", (_event, limit: number) => listHistory(db, limit));
+  // History panel, Piece B (CLAUDE2.md, 2026-12-09) - replaces the old
+  // load-everything-up-to-200 panel: a cheap date+count list, then one
+  // date's real rows on click. Neither has a cap.
+  ipcMain.handle("history:listDateCounts", () => listHistoryDateCounts(db));
+  ipcMain.handle("history:listByDate", (_event, dateKey: string) => listHistoryByDate(db, dateKey));
+  // B6 (CLAUDE2.md, 2026-12-09) - Export All History / Clear All
+  // History. listAllHistory has no limit parameter at all (see its own
+  // header comment); the confirmation for clearAllHistory lives in the
+  // renderer, not here - this stays a bare, unconditional delete.
+  ipcMain.handle("history:listAll", () => listAllHistory(db));
+  ipcMain.handle("history:clearAll", () => clearAllHistory(db));
 }
 
 // Step 4 - showInFinder (R18, keeps the prototype's own name). The
@@ -284,6 +296,24 @@ export function registerExportIpc(db: Database.Database): void {
       const content = buildExportContent(params.format, params.tracks, params.allTracksForJson, params.extraJson);
       const window = BrowserWindow.fromWebContents(event.sender);
       return showExportSaveDialog(window, params.format, "cheatcode_playlistcheat", content);
+    }
+  );
+}
+
+// B2 (CLAUDE2.md, 2026-12-09): the general save-text-to-file capability -
+// deliberately separate from registerExportIpc above (that one is
+// track-export-specific, bound to ExportFormat/ExportTrack shapes). The
+// renderer never dictates WHERE the file actually lands - it supplies
+// content and a suggested default name/folder, the same trust boundary
+// already accepted by exportCrateTracks/exportPlaylistTracks above; the
+// real destination is always the user's own choice, made in the native
+// OS dialog saveTextToFile.ts shows.
+export function registerSaveTextFileIpc(): void {
+  ipcMain.handle(
+    "files:saveTextToFile",
+    async (event: Electron.IpcMainInvokeEvent, options: SaveTextFileOptions): Promise<SaveTextFileResult> => {
+      const window = BrowserWindow.fromWebContents(event.sender);
+      return saveTextToFile(window, options);
     }
   );
 }

@@ -188,6 +188,16 @@ export default function App(): React.JSX.Element {
   // the persisted crateList). Transient UI feedback (showExportMenu/
   // exportBusy/exportMessage) stays local on purpose - see 0021.
   const [crateCheatWork, setCrateCheatWork] = useState<CrateCheatWork>(createInitialCrateCheatWork());
+  // B5 (CLAUDE2.md, 2026-12-09, source line 1319/1628/5384-5388): lifted
+  // here, not local to HistoryPopup - it's edited in HistoryPopup but
+  // read by TrackCheatScreen at the moment a new history entry is
+  // created, two separate components. Local state in either alone would
+  // be inert for the other - the same class of bug as the four prior
+  // tab-switch cases, just surfacing via "two components" instead of
+  // "unmount on tab switch." Matches source exactly: resets on app
+  // restart (plain useState, nothing persisted), not retroactive - only
+  // entries created AFTER a tag change carry it.
+  const [currentSessionTag, setCurrentSessionTag] = useState("");
   // docs/decisions/0021: which history DB row Track Cheat's CURRENT
   // results came from, and the exact results array last written to it.
   // Stays a REF, not state - piece 21's thumbs-up race fix (historyEntry.ts)
@@ -360,6 +370,7 @@ export default function App(): React.JSX.Element {
             setGigMode={setGigMode}
             theme={derived}
             onGoToLibrary={() => setTab(3)}
+            currentSessionTag={currentSessionTag}
           />
         )}
 
@@ -443,7 +454,14 @@ export default function App(): React.JSX.Element {
       {showStyleProfilePopup && (
         <StyleProfilePopup sharedSession={sharedSession} theme={derived} onClose={() => setShowStyleProfilePopup(false)} />
       )}
-      {showHistoryPopup && <HistoryPopup theme={derived} onClose={() => setShowHistoryPopup(false)} />}
+      {showHistoryPopup && (
+        <HistoryPopup
+          theme={derived}
+          onClose={() => setShowHistoryPopup(false)}
+          currentSessionTag={currentSessionTag}
+          setCurrentSessionTag={setCurrentSessionTag}
+        />
+      )}
 
       {showPrefsReminder && (
         <StartupPrefsReminder

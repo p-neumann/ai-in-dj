@@ -33,6 +33,13 @@ interface CcdjHistoryRow {
   id: number;
   timestamp: number;
   entry: unknown;
+  note: string | null;
+  sessionTag: string | null;
+}
+
+interface CcdjHistoryDateCount {
+  dateKey: string;
+  count: number;
 }
 
 interface CcdjShowInFinderResult {
@@ -168,6 +175,20 @@ interface CcdjExportResult {
   filePath?: string;
 }
 
+// B2 (CLAUDE2.md, 2026-12-09) - general, not export-specific.
+interface CcdjSaveTextFileOptions {
+  content: string;
+  defaultFileName: string;
+  defaultFolder?: string;
+  filters?: Array<{ name: string; extensions: string[] }>;
+  title?: string;
+}
+
+interface CcdjSaveTextFileResult {
+  cancelled: boolean;
+  filePath?: string;
+}
+
 interface Window {
   ccdj: {
     library: {
@@ -184,9 +205,13 @@ interface Window {
       set: (key: string, value: string) => Promise<boolean>;
     };
     history: {
-      append: (entry: unknown) => Promise<number>;
+      append: (entry: unknown, sessionTag?: string | null) => Promise<number>;
       update: (id: number, patch: Record<string, unknown>) => Promise<boolean>;
       list: (limit: number) => Promise<CcdjHistoryRow[]>;
+      listDateCounts: () => Promise<CcdjHistoryDateCount[]>;
+      listByDate: (dateKey: string) => Promise<CcdjHistoryRow[]>;
+      listAll: () => Promise<CcdjHistoryRow[]>;
+      clearAll: () => Promise<number>;
     };
     showInFinder: (trackId: number) => Promise<CcdjShowInFinderResult>;
     setAlwaysOnTop: (flag: boolean) => Promise<boolean>;
@@ -235,5 +260,8 @@ interface Window {
         extraJson: Record<string, unknown>;
       }) => Promise<CcdjExportResult>;
     };
+    // B2 - general, not export-specific. B6 and anything later call
+    // this directly.
+    saveTextToFile: (options: CcdjSaveTextFileOptions) => Promise<CcdjSaveTextFileResult>;
   };
 }

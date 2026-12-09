@@ -27,7 +27,8 @@ import {
   registerFileIpc,
   registerWindowIpc,
   registerBackendIpc,
-  registerExportIpc
+  registerExportIpc,
+  registerSaveTextFileIpc
 } from "./ipc.ts";
 
 // Must happen before anything else touches the filesystem (the database,
@@ -152,6 +153,7 @@ if (gotSingleInstanceLock) {
     registerWindowIpc();
     registerBackendIpc(db);
     registerExportIpc(db);
+    registerSaveTextFileIpc();
     createWindow();
 
     // macOS keeps an app running with no open windows; clicking the dock

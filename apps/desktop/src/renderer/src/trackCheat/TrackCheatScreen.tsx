@@ -103,9 +103,15 @@ interface TrackCheatScreenProps {
   // the WHOLE tab body, including the Gig Mode button itself, whenever
   // the library is empty - ported the same way here.
   onGoToLibrary: () => void;
+  // B5 (CLAUDE2.md, 2026-12-09): lifted to App.tsx, same altitude as
+  // work/updateWork - source bakes sessionTag into a new entry AT
+  // CREATION (line 1628), and creation happens here, in a completely
+  // different component from HistoryPopup (where the tag is edited).
+  // Local state in either place alone would be inert for the other.
+  currentSessionTag: string;
 }
 
-export default function TrackCheatScreen({ sharedSession, updateSession, work, updateWork, historyRef, gigMode, setGigMode, theme, onGoToLibrary }: TrackCheatScreenProps): React.JSX.Element {
+export default function TrackCheatScreen({ sharedSession, updateSession, work, updateWork, historyRef, gigMode, setGigMode, theme, onGoToLibrary, currentSessionTag }: TrackCheatScreenProps): React.JSX.Element {
   const {
     seedSearch, seedTrackId, vibe, energy, playCountMode, trackVibePrompt, autoSeedEnabled,
     deckWatchOn, deck1, deck2, activeDeck, result, votes, sort, seedFromSearch, effort
@@ -191,7 +197,8 @@ export default function TrackCheatScreen({ sharedSession, updateSession, work, u
 
     const seedTrackRow = allTracks?.find((t) => t.id === trackId) ?? null;
     const entryId = await window.ccdj.history.append(
-      buildHistorySeedEntry(seedTrackRow, `track ${trackId}`, vibe, energy, trigger)
+      buildHistorySeedEntry(seedTrackRow, `track ${trackId}`, vibe, energy, trigger),
+      currentSessionTag || null
     );
     historyRef.current.entryId = entryId;
     historyRef.current.results = [];
@@ -388,7 +395,7 @@ export default function TrackCheatScreen({ sharedSession, updateSession, work, u
     const entry = buildHistorySeedEntry(track, track.displayName, vibe, energy, "likedAsSeed");
     entry.resultStatus = resultRows.length > 0 ? "ok" : "empty";
     entry.results = resultRows;
-    window.ccdj.history.append(entry).then((entryId) => {
+    window.ccdj.history.append(entry, currentSessionTag || null).then((entryId) => {
       historyRef.current = { entryId, results: resultRows };
     });
   }

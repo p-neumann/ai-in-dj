@@ -156,3 +156,59 @@ test("updateHistoryEntry: patching note alone does not require or disturb sessio
   assert.equal(row.sessionTag, "wedding", "updating note alone must not clear the sessionTag set at creation");
   db.close();
 });
+
+// B6 (CLAUDE2.md, 2026-12-09): Export All History must mean ALL - the
+// real, direct motivation being the 200-row cap bug just fixed. Tested
+// against 500 rows, clearing both the old 200 default and Mike's own
+// never-ported 300 cap (R23), to prove this has no limit at all, not
+// just a bigger one.
+
+test("listAllHistory: returns every row, tested against 500 rows - well beyond the old 200 cap and Mike's own 300 (R23)", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+  const { listAllHistory } = require("../src/main/db/history.ts");
+
+  for (let i = 0; i < 500; i++) {
+    appendHistoryEntry(db, { n: i });
+  }
+  const rows = listAllHistory(db);
+  assert.equal(rows.length, 500, "every single row comes back, not capped at 200 or 300");
+  db.close();
+});
+
+test("listAllHistory: includes note/sessionTag as top-level fields too, same as listHistory/listHistoryByDate", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+  const { listAllHistory } = require("../src/main/db/history.ts");
+
+  const id = appendHistoryEntry(db, { n: 1 }, "wedding");
+  updateHistoryEntry(db, id, { note: "huge moment" });
+
+  const [row] = listAllHistory(db);
+  assert.equal(row.note, "huge moment");
+  assert.equal(row.sessionTag, "wedding");
+  db.close();
+});
+
+test("clearAllHistory: deletes every row and reports the real count deleted", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+  const { listAllHistory, clearAllHistory } = require("../src/main/db/history.ts");
+
+  appendHistoryEntry(db, { n: 1 });
+  appendHistoryEntry(db, { n: 2 });
+  appendHistoryEntry(db, { n: 3 });
+
+  const deleted = clearAllHistory(db);
+  assert.equal(deleted, 3);
+  assert.equal(listAllHistory(db).length, 0);
+  db.close();
+});
+
+test("clearAllHistory: an already-empty table returns 0, not an error", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+  const { clearAllHistory } = require("../src/main/db/history.ts");
+  assert.equal(clearAllHistory(db), 0);
+  db.close();
+});
