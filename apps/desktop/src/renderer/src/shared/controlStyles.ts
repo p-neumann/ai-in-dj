@@ -33,6 +33,20 @@ export const lblStyle: React.CSSProperties = {
   marginBottom: 8
 };
 
+// Source line 5330 (sectionLbl) - distinct from lbl above (5314): no
+// `display:block`, margin is "0 0 12px" not marginBottom:8. Used for
+// popup section headers ("Theme", "Referral Program", "Style Profile",
+// "Do Play", "Do Not Play") - a different style from field labels,
+// confirmed by checking both definitions, not assumed to be the same.
+export const sectionLblStyle: React.CSSProperties = {
+  fontSize: 10,
+  color: GRAY,
+  textTransform: "uppercase",
+  letterSpacing: "0.12em",
+  fontWeight: 700,
+  margin: "0 0 12px"
+};
+
 export function inputStyle(theme: DerivedTheme): React.CSSProperties {
   return {
     width: "100%",
@@ -122,6 +136,22 @@ export function sizeBtnStyle(theme: DerivedTheme, active: boolean): React.CSSPro
 }
 
 export const bpmBorder = (theme: DerivedTheme): string => "1px solid " + theme.accent;
+
+// Source line 5311 (smBtn) - the small outlined button used for Clear
+// Library, Select All, Export Crate, etc. `danger` is his dark-red
+// variant (Clear Library uses smBtn(true)).
+export function smBtnStyle(theme: DerivedTheme, danger = false): React.CSSProperties {
+  return {
+    fontSize: 12,
+    padding: "6px 14px",
+    background: "transparent",
+    border: "1px solid " + (danger ? "#5a2a2a" : theme.accentAlpha(0.3)),
+    borderRadius: 8,
+    color: danger ? "#a44" : theme.accent,
+    cursor: "pointer",
+    letterSpacing: "0.04em"
+  };
+}
 
 // Source line 5331 - the gradient-sweep text used for "Finding What
 // Plays Next," animated via GlobalAccentStyle's injected .glow-sweep

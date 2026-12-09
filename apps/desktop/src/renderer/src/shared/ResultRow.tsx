@@ -18,8 +18,13 @@
 //   field to the renderer today. This is still a real path through his
 //   own code (what he shows when his own crossoverGenre is falsy), not
 //   an invented substitute.
-// 👍 does not call handleLikeAsSeed either - that's a separate, still-
-// unbuilt real feature (CLAUDE2.md Phase 5 list), not a styling gap.
+// 👍 now also calls onLikeAsSeed (piece 17, 2026-11-13) - his own
+// button does both unconditionally, every click, confirmed verbatim
+// (source line 951): `handleVote(t.name,"up");if(handleLikeAsSeed)
+// handleLikeAsSeed(t.name);` - no special-casing for "only when
+// turning the vote ON." Clicking 👍 a second time to un-vote still
+// re-triggers the reseed, same as his. Ported that exactly, not
+// smoothed over.
 
 import { WHITE, GRAY, bpmBorder } from "./controlStyles";
 import KeyPill from "./KeyPill";
@@ -70,9 +75,10 @@ export interface ResultRowProps {
   disabled: boolean;
   onVote: (trackId: string, value: "up" | "down") => void;
   onDaisyChain: (trackId: string) => void;
+  onLikeAsSeed: (trackId: string) => void;
 }
 
-export function ResultRow({ t, vote, theme, rowBg, disabled, onVote, onDaisyChain }: ResultRowProps): React.JSX.Element {
+export function ResultRow({ t, vote, theme, rowBg, disabled, onVote, onDaisyChain, onLikeAsSeed }: ResultRowProps): React.JSX.Element {
   const at = getArtistTitle(t.name);
   const badge = campBadge(t, theme.accent);
 
@@ -114,7 +120,14 @@ export function ResultRow({ t, vote, theme, rowBg, disabled, onVote, onDaisyChai
           </span>
         )}
         <KeyPill keyVal={t.key} />
-        <button onClick={() => onVote(t.trackId, "up")} disabled={disabled} style={voteBtnStyle(theme, vote === "up", "up")}>
+        <button
+          onClick={() => {
+            onVote(t.trackId, "up");
+            onLikeAsSeed(t.trackId);
+          }}
+          disabled={disabled}
+          style={voteBtnStyle(theme, vote === "up", "up")}
+        >
           👍
         </button>
         <button onClick={() => onVote(t.trackId, "down")} disabled={disabled} style={voteBtnStyle(theme, vote === "down", "down")}>
@@ -149,6 +162,23 @@ export function ResHeader({ sortField, sortDir, onSort, theme }: ResHeaderProps)
       <SortHeader field="bpm" label="BPM" sortField={sortField} sortDir={sortDir} onSort={onSort} accent={theme.accent} />
       <SortHeader field="key" label="Key" sortField={sortField} sortDir={sortDir} onSort={onSort} accent={theme.accent} />
       <div style={{ width: 80, flexShrink: 0 }} />
+    </div>
+  );
+}
+
+// Source: CrateHeader (line 5334) - identical to ResHeader but with a
+// 20px spacer before the sort headers, for the checkbox column
+// CheckboxTrackRow has and ResultRow doesn't. Used by both Crate Cheat
+// and Playlist Cheat's results list, not just "crates".
+export function CheckboxListHeader({ sortField, sortDir, onSort, theme }: ResHeaderProps): React.JSX.Element {
+  return (
+    <div style={{ display: "flex", alignItems: "center", padding: "4px 14px", background: "rgba(0,0,0,0.5)", borderBottom: "1px solid " + theme.accentAlpha(0.15), gap: 10 }}>
+      <div style={{ width: 20, flexShrink: 0 }} />
+      <div style={{ flex: 1 }}>
+        <SortHeader field="name" label="Artist / Title" sortField={sortField} sortDir={sortDir} onSort={onSort} accent={theme.accent} />
+      </div>
+      <SortHeader field="bpm" label="BPM" sortField={sortField} sortDir={sortDir} onSort={onSort} accent={theme.accent} />
+      <SortHeader field="key" label="Key" sortField={sortField} sortDir={sortDir} onSort={onSort} accent={theme.accent} />
     </div>
   );
 }

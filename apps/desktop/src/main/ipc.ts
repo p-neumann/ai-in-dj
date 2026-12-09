@@ -14,10 +14,11 @@ import {
   getAllTracksForLibrary,
   getTracksByIds,
   getTracksForDuplicateScan,
-  deleteTracksByIds
+  deleteTracksByIds,
+  clearAllTracks
 } from "./db/tracks.ts";
 import { getPreference, setPreference } from "./db/preferences.ts";
-import { appendHistoryEntry, listHistory } from "./db/history.ts";
+import { appendHistoryEntry, updateHistoryEntry, listHistory } from "./db/history.ts";
 import {
   buildCsv,
   buildM3u,
@@ -61,6 +62,20 @@ function buildImportSummary(db: Database.Database, imported: ReturnType<typeof i
 // (which syncs/retries using it) below.
 let cachedLibraryRevision: number | null = null;
 
+// Shared by both import paths below (native dialog and real drag-and-
+// drop) - same transaction, same cache invalidation, same summary
+// shape, regardless of how the CSV text reached this process.
+function performImport(db: Database.Database, text: string) {
+  const imported = importLibraryFromCsvText(text);
+  // One transaction, whole-table replace (db/tracks.ts) - re-importing
+  // the same file twice must leave the count unchanged, never doubled.
+  replaceAllTracks(db, imported.tracks);
+  // The content just changed - any cached revision now describes the
+  // OLD library. Forces a fresh sync before the next recommend call.
+  cachedLibraryRevision = null;
+  return buildImportSummary(db, imported);
+}
+
 // Step 3 (library import) - taking no renderer-supplied path at all; the
 // file comes from a native OS dialog the main process controls.
 export function registerLibraryIpc(db: Database.Database): void {
@@ -80,15 +95,19 @@ export function registerLibraryIpc(db: Database.Database): void {
     }
 
     const text = readFileSync(picked.filePaths[0], "utf8");
-    const imported = importLibraryFromCsvText(text);
-    // One transaction, whole-table replace (db/tracks.ts) - re-importing
-    // the same file twice must leave the count unchanged, never doubled.
-    replaceAllTracks(db, imported.tracks);
-    // The content just changed - any cached revision now describes the
-    // OLD library. Forces a fresh sync before the next recommend call.
-    cachedLibraryRevision = null;
+    return { cancelled: false as const, ...performImport(db, text) };
+  });
 
-    return { cancelled: false as const, ...buildImportSummary(db, imported) };
+  // Step 5, piece 16 (Library styling) - his real drag-and-drop zone
+  // (source lines 5947-5951), built for real rather than a decorative
+  // shell that just opens the dialog: the renderer reads the dropped
+  // file's CONTENTS (File.text(), standard web API on the dropped
+  // File object) and sends that text here - never a path, keeping
+  // CLAUDE.md 5.4/7.5's path-privacy rule intact exactly the same way
+  // the dialog path already does, just with the browser handing over
+  // bytes instead of this process reading a path it chose itself.
+  ipcMain.handle("library:importFromText", (_event, text: string) => {
+    return performImport(db, text);
   });
 
   // Lets the renderer show what's already saved on startup, instead of
@@ -96,6 +115,15 @@ export function registerLibraryIpc(db: Database.Database): void {
   ipcMain.handle("library:getStatus", () => {
     const count = countTracks(db);
     return { count, sampleTracks: count > 0 ? getSampleTracks(db, 5) : [] };
+  });
+
+  // Step 5, piece 16 - source's Clear Library (setLibrary([])), ported
+  // literally: no confirmation. A real DELETE, same staleness rule as
+  // import/permanent-delete applies to the backend's cached revision.
+  ipcMain.handle("library:clear", () => {
+    const deleted = clearAllTracks(db);
+    if (deleted > 0) cachedLibraryRevision = null;
+    return { deleted };
   });
 
   // Step 5, piece 2 - the real Library screen. One fetch of everything;
@@ -130,10 +158,12 @@ export function registerPreferencesIpc(db: Database.Database): void {
 // Step 4 - history: a generic log of "this happened" entries. The real
 // Track Cheat shape gets written here once it exists (step 5).
 export function registerHistoryIpc(db: Database.Database): void {
-  ipcMain.handle("history:append", (_event, entry: unknown) => {
-    appendHistoryEntry(db, entry);
-    return true;
-  });
+  // Piece 20 (History panel, Piece A) - returns the new row's real id
+  // now, instead of just `true`, so the renderer can patch this exact
+  // entry later (a vote, a thumbs-up reseed) without needing source's
+  // own find-by-result-name heuristic.
+  ipcMain.handle("history:append", (_event, entry: unknown) => appendHistoryEntry(db, entry));
+  ipcMain.handle("history:update", (_event, id: number, patch: Record<string, unknown>) => updateHistoryEntry(db, id, patch));
   ipcMain.handle("history:list", (_event, limit: number) => listHistory(db, limit));
 }
 
@@ -216,7 +246,7 @@ export function registerExportIpc(db: Database.Database): void {
     "files:exportCrateTracks",
     async (
       event: Electron.IpcMainInvokeEvent,
-      params: { format: ExportFormat; trackIds: string[]; prompt: string }
+      params: { format: ExportFormat; trackIds: string[]; prompt: string; reasons?: Record<string, string> }
     ): Promise<{ cancelled: boolean; filePath?: string }> => {
       const rows = getTracksByIds(db, params.trackIds);
       const byId = new Map(rows.map((r) => [r.id, r]));
@@ -225,12 +255,15 @@ export function registerExportIpc(db: Database.Database): void {
       // (e.g. a re-import since the crate was built) is dropped, not
       // guessed at.
       const tracks: ExportTrack[] = [];
+      const jsonTracks: ExportJsonTrack[] = [];
       for (const id of params.trackIds) {
         const row = byId.get(id);
         if (!row) continue;
         tracks.push({ name: row.displayName, artist: row.artist, bpm: row.bpm ?? "", key: row.key, location: row.location });
+        // "reason" is renderer-only state (piece 19) - never a DB
+        // column - so it arrives via the IPC call itself, not getTracksByIds.
+        jsonTracks.push({ name: row.displayName, artist: row.artist, bpm: row.bpm ?? "", key: row.key, reason: params.reasons?.[id] ?? "" });
       }
-      const jsonTracks: ExportJsonTrack[] = tracks.map((t) => ({ name: t.name, artist: t.artist, bpm: t.bpm, key: t.key }));
       const content = buildExportContent(params.format, tracks, jsonTracks, { prompt: params.prompt.slice(0, 200) });
       const window = BrowserWindow.fromWebContents(event.sender);
       return showExportSaveDialog(window, params.format, "cheatcode_cratecheat", content);

@@ -20,6 +20,17 @@ export interface LibraryImportResult {
   sampleTracks?: SampleTrack[];
 }
 
+// Step 5, piece 16 - the drag-and-drop import path. Never "cancelled"
+// the way the dialog path can be: by the time this is called, the
+// renderer already has the dropped file's text in hand.
+export interface ImportSummary {
+  imported: number;
+  blankLinesSkipped: number;
+  rowsNeedingAttention: number;
+  totalRows: number;
+  sampleTracks: SampleTrack[];
+}
+
 export interface LibraryStatus {
   count: number;
   sampleTracks: SampleTrack[];
@@ -106,6 +117,10 @@ export interface SessionEventResult {
   stateVersion?: number;
   duplicate?: boolean;
   error?: string;
+  // docs/decisions/0020
+  errorCode?: string;
+  serverLastClientSeq?: number;
+  serverStateVersion?: number;
 }
 
 // Step 5, piece 5 (Crate Cheat).
@@ -160,6 +175,9 @@ export interface ExportResult {
 const api = {
   library: {
     importFromFile: (): Promise<LibraryImportResult> => ipcRenderer.invoke("library:importFromFile"),
+    // Real drag-and-drop (piece 16): the renderer reads the dropped
+    // file's own text (File.text()) and sends that - never a path.
+    importFromText: (text: string): Promise<ImportSummary> => ipcRenderer.invoke("library:importFromText", text),
     getStatus: (): Promise<LibraryStatus> => ipcRenderer.invoke("library:getStatus"),
     getAllTracks: (): Promise<LibraryRow[]> => ipcRenderer.invoke("library:getAllTracks"),
     // Step 5, piece 9 (Duplicate Finder).
@@ -167,14 +185,20 @@ const api = {
     // The deliberate "Apply Permanently" action only - never called by
     // the default, session-only "Send to Recycle Bin" path.
     permanentlyDeleteTracks: (trackIds: string[]): Promise<PermanentlyDeleteResult> =>
-      ipcRenderer.invoke("library:permanentlyDeleteTracks", trackIds)
+      ipcRenderer.invoke("library:permanentlyDeleteTracks", trackIds),
+    // Piece 16 - source's Clear Library, ported literally (no
+    // confirmation prompt here; App.tsx's onClearLibrary callback is
+    // what also clears the crate, matching his setLibrary([])+setPlaylist([])).
+    clear: (): Promise<PermanentlyDeleteResult> => ipcRenderer.invoke("library:clear")
   },
   prefs: {
     get: (key: string): Promise<string | null> => ipcRenderer.invoke("prefs:get", key),
     set: (key: string, value: string): Promise<boolean> => ipcRenderer.invoke("prefs:set", key, value)
   },
   history: {
-    append: (entry: unknown): Promise<boolean> => ipcRenderer.invoke("history:append", entry),
+    // Piece 20 - returns the new row's real id now, not just `true`.
+    append: (entry: unknown): Promise<number> => ipcRenderer.invoke("history:append", entry),
+    update: (id: number, patch: Record<string, unknown>): Promise<boolean> => ipcRenderer.invoke("history:update", id, patch),
     list: (limit: number): Promise<HistoryRow[]> => ipcRenderer.invoke("history:list", limit)
   },
   // R18 - keeps the prototype's own function names.
@@ -222,7 +246,7 @@ const api = {
   // track objects straight through, with no location ever (a real
   // asymmetry in the source, not something invented here).
   export: {
-    exportCrateTracks: (params: { format: ExportFormat; trackIds: string[]; prompt: string }): Promise<ExportResult> =>
+    exportCrateTracks: (params: { format: ExportFormat; trackIds: string[]; prompt: string; reasons?: Record<string, string> }): Promise<ExportResult> =>
       ipcRenderer.invoke("files:exportCrateTracks", params),
     exportPlaylistTracks: (params: {
       format: ExportFormat;

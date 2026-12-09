@@ -16,6 +16,14 @@ interface CcdjLibraryImportResult {
   sampleTracks?: CcdjSampleTrack[];
 }
 
+interface CcdjImportSummary {
+  imported: number;
+  blankLinesSkipped: number;
+  rowsNeedingAttention: number;
+  totalRows: number;
+  sampleTracks: CcdjSampleTrack[];
+}
+
 interface CcdjLibraryStatus {
   count: number;
   sampleTracks: CcdjSampleTrack[];
@@ -98,6 +106,12 @@ interface CcdjSessionEventResult {
   stateVersion?: number;
   duplicate?: boolean;
   error?: string;
+  // docs/decisions/0020: a STALE_EVENT now tells the client exactly
+  // where the server actually is, instead of just a bare code - lets
+  // the UI say what's out of sync instead of just "Error: HTTP 409".
+  errorCode?: string;
+  serverLastClientSeq?: number;
+  serverStateVersion?: number;
 }
 
 interface CcdjCrateResult {
@@ -158,17 +172,20 @@ interface Window {
   ccdj: {
     library: {
       importFromFile: () => Promise<CcdjLibraryImportResult>;
+      importFromText: (text: string) => Promise<CcdjImportSummary>;
       getStatus: () => Promise<CcdjLibraryStatus>;
       getAllTracks: () => Promise<CcdjLibraryRow[]>;
       getTracksForDuplicateScan: () => Promise<CcdjDuplicateScanRow[]>;
       permanentlyDeleteTracks: (trackIds: string[]) => Promise<CcdjPermanentlyDeleteResult>;
+      clear: () => Promise<CcdjPermanentlyDeleteResult>;
     };
     prefs: {
       get: (key: string) => Promise<string | null>;
       set: (key: string, value: string) => Promise<boolean>;
     };
     history: {
-      append: (entry: unknown) => Promise<boolean>;
+      append: (entry: unknown) => Promise<number>;
+      update: (id: number, patch: Record<string, unknown>) => Promise<boolean>;
       list: (limit: number) => Promise<CcdjHistoryRow[]>;
     };
     showInFinder: (trackId: string) => Promise<CcdjShowInFinderResult>;
@@ -209,6 +226,7 @@ interface Window {
         format: CcdjExportFormat;
         trackIds: string[];
         prompt: string;
+        reasons?: Record<string, string>;
       }) => Promise<CcdjExportResult>;
       exportPlaylistTracks: (params: {
         format: CcdjExportFormat;

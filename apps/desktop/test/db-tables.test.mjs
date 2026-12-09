@@ -18,6 +18,7 @@ import { getPreference, setPreference } from "../src/main/db/preferences.ts";
 import { appendHistoryEntry, listHistory, updateHistoryEntry } from "../src/main/db/history.ts";
 import { trackId } from "../src/main/db/trackId.ts";
 import {
+  clearAllTracks,
   countTracks,
   deleteTracksByIds,
   getAllTracksForLibrary,
@@ -172,27 +173,62 @@ test("history: append then list round-trips the exact entry, newest first, withi
   assert.ok(rows.every((r) => Number.isInteger(r.id) && r.timestamp > 0));
 });
 
-test("history: update replaces only the entry with that id", async (t) => {
+test("history: append returns the new row's id, which list reports", async (t) => {
   const db = await freshDb(t);
-  appendHistoryEntry(db, entry("e1", "Seed One"));
+  const first = appendHistoryEntry(db, entry("e1", "Seed One"));
+  const second = appendHistoryEntry(db, entry("e2", "Seed Two"));
+
+  assert.ok(Number.isInteger(first) && Number.isInteger(second));
+  assert.notEqual(first, second);
+  assert.deepEqual(listHistory(db, 10).map((r) => r.id), [second, first]);
+});
+
+// The next three adopted from Ranjish's history.test.js (pieces 20-22).
+test("history: update shallow-merges the patch into that row only, leaving other fields alone", async (t) => {
+  const db = await freshDb(t);
+  const e1 = appendHistoryEntry(db, entry("e1", "Seed One"));
   appendHistoryEntry(db, entry("e2", "Seed Two"));
 
-  const dragged = { ...entry("e1", "Seed One", "dragged"), note: "packed the floor" };
-  assert.equal(updateHistoryEntry(db, "e1", dragged), true);
+  const results = [{ ...entry("e1", "Seed One").results[0], outcome: "dragged" }];
+  assert.equal(updateHistoryEntry(db, e1, { resultStatus: "ok", results }), true);
 
   assert.deepEqual(
     listHistory(db, 10).map((r) => r.entry),
-    [entry("e2", "Seed Two"), dragged]
+    [entry("e2", "Seed Two"), { ...entry("e1", "Seed One"), results }]
   );
 });
 
-test("history: updating an unknown id returns false and changes nothing", async (t) => {
+test("history: a second update only overwrites the keys it names", async (t) => {
+  const db = await freshDb(t);
+  const e1 = appendHistoryEntry(db, entry("e1", "Seed One"));
+
+  updateHistoryEntry(db, e1, { resultStatus: "empty" });
+  updateHistoryEntry(db, e1, { note: "crowd loved this one" });
+
+  assert.deepEqual(listHistory(db, 10)[0].entry, {
+    ...entry("e1", "Seed One"),
+    resultStatus: "empty",
+    note: "crowd loved this one"
+  });
+});
+
+test("history: updating an unknown row id returns false and changes nothing", async (t) => {
   const db = await freshDb(t);
   appendHistoryEntry(db, entry("e1", "Seed One"));
 
-  assert.equal(updateHistoryEntry(db, "missing", entry("missing", "Other")), false);
+  assert.equal(updateHistoryEntry(db, 9999, { note: "x" }), false);
 
   assert.deepEqual(listHistory(db, 10).map((r) => r.entry), [entry("e1", "Seed One")]);
+});
+
+test("history: entry_id follows the entry's own id, also after an update", async (t) => {
+  const db = await freshDb(t);
+  const row = appendHistoryEntry(db, entry("e1", "Seed One"));
+  const entryIdOfRow = () => db.prepare("SELECT entry_id FROM history WHERE id = ?").get(row).entry_id;
+
+  assert.equal(entryIdOfRow(), "e1");
+  updateHistoryEntry(db, row, { note: "kept" });
+  assert.equal(entryIdOfRow(), "e1");
 });
 
 // --- tracks ----------------------------------------------------------------
@@ -342,6 +378,22 @@ test("tracks: deleteTracksByIds with no IDs deletes nothing", async (t) => {
   replaceAllTracks(db, [track("/Volumes/DJ/a.mp4")]);
   assert.equal(deleteTracksByIds(db, []), 0);
   assert.equal(countTracks(db), 1);
+});
+
+// Clear Library tests adopted from Ranjish's tracks.test.js (step 5,
+// piece 16). Ported literally from the source: no confirmation here; whether
+// the screen should ask first is an open question for Mike.
+test("tracks: clearAllTracks removes every row and reports the real count", async (t) => {
+  const db = await freshDb(t);
+  replaceAllTracks(db, [track("/Volumes/DJ/a.mp4"), track("/Volumes/DJ/b.mp4"), track("/Volumes/DJ/c.mp4")]);
+
+  assert.equal(clearAllTracks(db), 3);
+  assert.equal(countTracks(db), 0);
+});
+
+test("tracks: clearAllTracks on an empty library deletes nothing", async (t) => {
+  const db = await freshDb(t);
+  assert.equal(clearAllTracks(db), 0);
 });
 
 test("history: entries without an id can still be saved", async (t) => {
