@@ -147,6 +147,44 @@ test("recommendTrackCheat: a LIBRARY_OUT_OF_SYNC failure carries its error code 
   assert.equal(result.errorCode, "LIBRARY_OUT_OF_SYNC");
 });
 
+// R13 (CLAUDE2.md, 2026-12-10, item 1). Note on what this actually
+// proves: `{ok:true, ...body.data}`'s spread was never restricted to an
+// allowlist, so `cached` already flowed through at runtime before the
+// BackendTrackCheatResult type declared it - this test can't "fail
+// before, pass after" the type change itself (nothing here enforces
+// types at runtime). It's a real regression test for the mapping going
+// forward, and the same CACHED_FALLBACK_EXHAUSTED code below is what
+// item 2's banner will branch on - that's where accessing `.cached`/
+// `.errorCode` through the now-typed CcdjTrackCheatResult actually
+// would fail to compile without this item's change.
+test("recommendTrackCheat: a cached fallback result carries cached:true through, not just the results array", async () => {
+  const { recommendTrackCheat } = require("../src/main/backendClient.ts");
+
+  const serverResponse = {
+    ok: true,
+    data: { results: [{ trackId: 2, name: "C - D", bpm: 118, key: "8A", camp: null, lane: null }], candidatePoolSize: 1, requested: 20, returned: 1, fallbackDepth: 0, cached: true, simulated: true }
+  };
+
+  const result = await withStubbedFetch([{ ok: true, json: serverResponse }], () =>
+    recommendTrackCheat({ libraryRevision: 7, seedTrackId: 1, vibe: -3, energy: 0, playCountMode: "mix" })
+  );
+
+  assert.equal(result.ok, true);
+  assert.equal(result.cached, true);
+});
+
+test("recommendTrackCheat: CACHED_FALLBACK_EXHAUSTED carries its error code through, same as any other server error code", async () => {
+  const { recommendTrackCheat } = require("../src/main/backendClient.ts");
+
+  const result = await withStubbedFetch(
+    [{ ok: false, status: 502, json: { ok: false, error: { code: "CACHED_FALLBACK_EXHAUSTED", message: "shown up tonight" } } }],
+    () => recommendTrackCheat({ libraryRevision: 1, seedTrackId: 1, vibe: 0, energy: 0, playCountMode: "mix" })
+  );
+
+  assert.equal(result.ok, false);
+  assert.equal(result.errorCode, "CACHED_FALLBACK_EXHAUSTED");
+});
+
 test("recommendTrackCheat: a network error is caught and reported, never thrown", async () => {
   const { recommendTrackCheat } = require("../src/main/backendClient.ts");
 

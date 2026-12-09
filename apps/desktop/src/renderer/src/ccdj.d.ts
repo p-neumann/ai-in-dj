@@ -94,8 +94,21 @@ interface CcdjTrackCheatResult {
   requested?: number;
   returned?: number;
   fallbackDepth?: number;
+  // R13 (CLAUDE2.md, 2026-12-10, item 1): the server has computed this
+  // since Phase 4 (trackCheat.js:501) - it just never reached the
+  // renderer. True when this batch came from a live-call failure
+  // falling back to an earlier successful fetch for this exact
+  // seed/vibe/energy, re-validated against current library membership
+  // and exclusions (and, since item 3, the current preference filters)
+  // rather than shown as-is.
+  cached?: boolean;
   simulated?: boolean;
   error?: string;
+  // R13 item 1: lets the renderer tell CACHED_FALLBACK_EXHAUSTED (item
+  // A+C - the live call failed AND the cache had nothing usable left
+  // after filtering) apart from a plain error, same STALE_EVENT-style
+  // plumbing already used for session events.
+  errorCode?: string;
   chain?: { chainId: string; depth: number } | null;
   trigger?: string | null;
   mode?: string;

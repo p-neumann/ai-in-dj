@@ -189,6 +189,9 @@ export interface BackendTrackCheatResult {
   requested?: number;
   returned?: number;
   fallbackDepth?: number;
+  // R13 (CLAUDE2.md, 2026-12-10, item 1): the server has computed this
+  // since Phase 4 (trackCheat.js) - it just never reached the desktop.
+  cached?: boolean;
   simulated?: boolean;
   error?: string;
   chain?: { chainId: string; depth: number } | null;

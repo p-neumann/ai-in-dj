@@ -101,8 +101,15 @@ export interface TrackCheatResult {
   requested?: number;
   returned?: number;
   fallbackDepth?: number;
+  // R13 (CLAUDE2.md, 2026-12-10, item 1): the server has computed this
+  // since Phase 4 - it just never reached the desktop until now.
+  cached?: boolean;
   simulated?: boolean;
   error?: string;
+  // R13 item 1: already real at the main-process level (BackendTrackCheatResult,
+  // same STALE_EVENT-style plumbing) - exposed here too, since item 2's
+  // banner needs to tell CACHED_FALLBACK_EXHAUSTED apart from a plain error.
+  errorCode?: string;
   chain?: { chainId: string; depth: number } | null;
   trigger?: string | null;
   mode?: string;
