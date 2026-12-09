@@ -283,15 +283,6 @@ export default function HistoryPopup({ theme, onClose, currentSessionTag, setCur
         />
       </div>
 
-      {/* CLAUDE2.md (2026-12-09): this dev-only note stays until Piece B's own row says to remove it
-          entirely before any build reaches Mike - kept accurate in the meantime, not deleted yet. */}
-      <p style={{ fontSize: 11, color: "#c62828", flexShrink: 0, marginTop: 0 }}>
-        Piece B is fully built: recording (A), the date sidebar (B3), outcome chips (B4), per-entry
-        notes/session tagging (B5), and real save-to-file exports + Clear All History (B6). Each entry records
-        the seed's bpm/key/genre/year, vibe/energy, an honest trigger, chain/mode, and a real per-result outcome
-        that updates live when you vote.
-      </p>
-
       <div style={{ display: "flex", gap: 8, marginBottom: "0.75rem", flexShrink: 0, flexWrap: "wrap" }}>
         <button onClick={refreshHistory} style={smBtn(theme)}>
           Refresh
