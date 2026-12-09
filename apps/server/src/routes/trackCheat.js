@@ -426,18 +426,38 @@ export async function recommendTrackCheat(request, provider) {
     if (cachedFallback && cachedFallback.length) {
       const libraryIds = new Set(library.map((t) => t.id));
       const excludedSet = new Set(allEx);
-      resolved = cachedFallback.filter((r) => libraryIds.has(r.trackId) && !excludedSet.has(r.name));
+      const filtered = cachedFallback.filter((r) => libraryIds.has(r.trackId) && !excludedSet.has(r.name));
+      // CLAUDE2.md (2026-12-10, A+C): a non-empty cache entry can still
+      // have EVERYTHING filtered out by current exclusions/library
+      // membership - checking cachedFallback.length (the PRE-filter
+      // count) above is not enough to promise a usable batch. A
+      // misleading cached:true with an empty batch is worse than an
+      // honest error (option B - dropping the exclusion re-check so
+      // something always comes back - was explicitly rejected: it
+      // would let an already-excluded track reappear, breaking R12's
+      // own "never show that again this gig" promise on every failure).
+      if (filtered.length === 0) {
+        throw new ProviderError(
+          "⚠ Live fetch failed, and everything cached for this seed has already shown up tonight - try a different seed or vibe.",
+          "CACHED_FALLBACK_EXHAUSTED"
+        );
+      }
+      resolved = filtered;
       cached = true;
     } else {
       throw err;
     }
   }
 
-  if (!cached) {
-    resolved = sortByKeyCompatibility(resolved, seedKey);
-    if (playCountMode === "deep") {
-      resolved = resolved.filter((t) => !isFamiliarSongFamily(t.name, library));
-    }
+  // CLAUDE.md 4.7 (item 3, R13): a cached fallback batch gets the same
+  // preference filters the live path applies AT THIS MOMENT, not
+  // whatever was true when it was cached - no longer gated behind
+  // `if (!cached)`. Mike's own source applies neither filter to his
+  // cache fallback either, but CLAUDE.md's requirement here is ours,
+  // not a port of his behavior.
+  resolved = sortByKeyCompatibility(resolved, seedKey);
+  if (playCountMode === "deep") {
+    resolved = resolved.filter((t) => !isFamiliarSongFamily(t.name, library));
   }
 
   const results = resolved.map((r) => ({

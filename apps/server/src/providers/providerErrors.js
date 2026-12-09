@@ -21,7 +21,11 @@ const HTTP_STATUS_FOR_CODE = {
   PROVIDER_OVERLOADED: 503,
   TIMEOUT: 504,
   MODEL_OUTPUT_INVALID: 502,
-  PROVIDER_ERROR: 502
+  PROVIDER_ERROR: 502,
+  // R13 (CLAUDE2.md, 2026-12-10): the live call failed AND the one
+  // cache entry that could have rescued it had nothing usable left
+  // after re-checking current exclusions/library membership.
+  CACHED_FALLBACK_EXHAUSTED: 502
 };
 
 // Maps any thrown error to the documented {code, httpStatus, retryAfterMs}
