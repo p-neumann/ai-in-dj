@@ -7,9 +7,13 @@
 // reason - the AI picker wasn't producing meaningfully different results
 // run-to-run despite attempts to force variety (Mike's dated comment,
 // source lines 4774-4785); this deterministic approach, combined with a
-// shuffle before calling it, solved that. Deliberately NOT ported here:
-// that shuffle, and the cross-build "don't show the same pick again this
-// session" tracking (pickWithSessionVariety) - deferred to a later piece.
+// shuffle before calling it, solved that. The shuffle itself lives in
+// matchPlaylist.ts (step 2a, CLAUDE2.md), not here - this function
+// stays the same deterministic picker either way; shuffling its INPUT
+// is what gives tie-broken results real variety build to build.
+// Deliberately NOT ported here: the cross-build "don't show the same
+// pick again this session" tracking (pickWithSessionVariety's shownSet
+// half) - deferred to step 2b.
 
 import { getRemixPriority } from "./remixPriority.ts";
 

@@ -41,3 +41,30 @@ test("matchPlaylistFromPlainText: multiple playlist lines each get their own res
   assert.equal(results[0].matches[0].id, 1);
   assert.equal(results[1].matches[0].id, 2);
 });
+
+// Step 2a (CLAUDE2.md): source's pickWithSessionVariety (line 4758)
+// shuffles the candidate pool before picking - "shuffle the candidate
+// pool first (so ties broken by the stable sort differ every run)"
+// (source line 4751-4753 comment). Our port never had this wired in;
+// without it, building the identical playlist twice always returned
+// the identical pick, every time (localDiversePick is fully
+// deterministic on its own - same comment, lines 4746-4748).
+test("matchPlaylistFromPlainText: building the same playlist twice can give different default picks (the missing shuffle, source line 1929/4758)", () => {
+  const lib = [
+    track({ id: 1, displayName: "Artist - Song (Mix A)", artist: "Artist" }),
+    track({ id: 2, displayName: "Artist - Song (Mix B)", artist: "Artist" }),
+    track({ id: 3, displayName: "Artist - Song (Mix C)", artist: "Artist" }),
+    track({ id: 4, displayName: "Artist - Song (Mix D)", artist: "Artist" })
+  ];
+  // All four are real, distinct candidates for the same source line
+  // (same title core, same artist) with EQUAL remix priority (none of
+  // them contain a REMIX_KEYWORDS_ORDERED keyword) - a pure tie, so the
+  // only thing that can determine which one gets picked first is
+  // whether the pool was shuffled beforehand.
+  const picks = new Set();
+  for (let i = 0; i < 30; i++) {
+    const results = matchPlaylistFromPlainText("Artist - Song", lib, 1);
+    picks.add(results[0].matches[0].id);
+  }
+  assert.ok(picks.size > 1, `expected more than one distinct default pick across 30 runs (real variety), got ${picks.size} - ${JSON.stringify([...picks])}`);
+});
