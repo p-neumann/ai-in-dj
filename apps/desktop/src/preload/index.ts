@@ -204,6 +204,31 @@ export interface SaveTextFileResult {
   filePath?: string;
 }
 
+// Error Report popup. recordRendererError's input type IS the
+// whitelist - there is no field on this type for a raw Error object or
+// a stack trace, so a caller can't accidentally send one even by
+// mistake (CLAUDE.md 5.4/7.5).
+export type DiagnosticSource = "renderer.windowError" | "renderer.unhandledRejection";
+
+export interface RecordRendererErrorInput {
+  source: DiagnosticSource;
+  message: string;
+}
+
+export interface BuildReportInput {
+  userDescription: string;
+  capturedErrorMessage: string | null;
+}
+
+export interface BuildReportResult {
+  reportJson: string;
+}
+
+export interface DiagnosticCapturedEvent {
+  message: string;
+  t: number;
+}
+
 const api = {
   library: {
     importFromFile: (): Promise<LibraryImportResult> => ipcRenderer.invoke("library:importFromFile"),
@@ -297,7 +322,26 @@ const api = {
   // B2 - general, not export-specific. B6 and anything later call this
   // directly rather than growing their own Blob-and-anchor equivalent.
   saveTextToFile: (options: SaveTextFileOptions): Promise<SaveTextFileResult> =>
-    ipcRenderer.invoke("files:saveTextToFile", options)
+    ipcRenderer.invoke("files:saveTextToFile", options),
+  // Error Report popup. recordRendererError is fire-and-forget from the
+  // renderer's own perspective (App.tsx never awaits it before opening
+  // its own modal - the whole point of the dedup-burst fix is that the
+  // renderer's local gate reacts immediately, not after a round trip).
+  // onCaptured subscribes to main's own uncaught-exception/rejection
+  // push (main/index.ts's notifyRenderer) and returns an unsubscribe
+  // function, same shape every other one-shot DOM-style subscription
+  // uses - never leaves a dangling ipcRenderer.on listener behind.
+  diagnostics: {
+    recordRendererError: (input: RecordRendererErrorInput): Promise<boolean> =>
+      ipcRenderer.invoke("diagnostics:recordRendererError", input),
+    buildReport: (input: BuildReportInput): Promise<BuildReportResult> =>
+      ipcRenderer.invoke("diagnostics:buildReport", input),
+    onCaptured: (callback: (event: DiagnosticCapturedEvent) => void): (() => void) => {
+      const listener = (_event: Electron.IpcRendererEvent, payload: DiagnosticCapturedEvent): void => callback(payload);
+      ipcRenderer.on("ccdj:diagnosticCaptured", listener);
+      return () => ipcRenderer.removeListener("ccdj:diagnosticCaptured", listener);
+    }
+  }
 };
 
 if (process.contextIsolated) {

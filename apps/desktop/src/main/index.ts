@@ -20,6 +20,7 @@ import { join } from "node:path";
 import type Database from "better-sqlite3";
 import { openDatabase } from "./db/openDatabase.ts";
 import { getWindowBounds, saveWindowBounds } from "./db/windowBounds.ts";
+import { createErrorBuffer } from "./diagnostics/errorBuffer.ts";
 import {
   registerLibraryIpc,
   registerPreferencesIpc,
@@ -28,8 +29,50 @@ import {
   registerWindowIpc,
   registerBackendIpc,
   registerExportIpc,
-  registerSaveTextFileIpc
+  registerSaveTextFileIpc,
+  registerDiagnosticsIpc
 } from "./ipc.ts";
+
+// Error Report popup. One real whitelisted diagnostic buffer for the
+// app's lifetime (CLAUDE2.md's own "Error Report" row) - a factory, not
+// a bare module singleton, kept testable the same way (see
+// errorBuffer.ts's own header comment on why createErrorBuffer() exists
+// instead of a module-level array).
+const errorBuffer = createErrorBuffer();
+
+// Set once createWindow() actually makes one - the one place a
+// genuinely uncaught main-process error (below) can reach the renderer
+// to pop the SAME modal a renderer-side window.onerror would (CLAUDE.md
+// Section 1.7's security category: this is new catch-point coverage
+// Mike's single-process prototype structurally could not have, not a
+// product decision).
+let mainWindow: BrowserWindow | null = null;
+
+// Only genuinely uncaught things auto-pop the modal (matching Mike's
+// own scope exactly - a handled error in his code never reached
+// window.onerror either). Database/backend-call failures are recorded
+// into the buffer elsewhere in this file/ipc.ts WITHOUT this push -
+// they already have their own graceful, inline, on-screen handling; a
+// second disruptive popup over an already-shown inline error would be
+// worse UX than Mike ever had, not better.
+function notifyRenderer(message: string): void {
+  mainWindow?.webContents.send("ccdj:diagnosticCaptured", { message, t: Date.now() });
+}
+
+// New catch points with no equivalent in the source (reference lines
+// 1358-1405 only ever had window.onerror/unhandledrejection - there was
+// no main process to crash). Registered immediately, before anything
+// else below can fail, so a crash during startup is caught too.
+process.on("uncaughtException", (err) => {
+  const message = err instanceof Error ? err.message : String(err);
+  errorBuffer.push({ source: "main.uncaughtException", message });
+  notifyRenderer(message);
+});
+process.on("unhandledRejection", (reason) => {
+  const message = reason instanceof Error ? reason.message : String(reason);
+  errorBuffer.push({ source: "main.unhandledRejection", message });
+  notifyRenderer(message);
+});
 
 // Must happen before anything else touches the filesystem (the database,
 // the GPU cache) - that's the whole point.
@@ -75,6 +118,11 @@ function createWindow(): void {
     }
   });
 
+  mainWindow = window;
+  window.on("closed", () => {
+    if (mainWindow === window) mainWindow = null;
+  });
+
   const persistBounds = (): void => {
     const bounds = window.getBounds();
     saveWindowBounds(db, { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height });
@@ -82,6 +130,16 @@ function createWindow(): void {
   window.on("resize", persistBounds);
   window.on("move", persistBounds);
   window.on("close", persistBounds);
+
+  // Error Report popup. No equivalent in the source at all - Mike's
+  // browser tab had nothing comparable to crash INTO; this is a real
+  // Electron-only catch point. There's no renderer left to show a modal
+  // in by the time this fires, so this only records the fact for the
+  // NEXT report filed after a reload - automatic recovery (reloading the
+  // window) is a separate product decision, not built here.
+  window.webContents.on("render-process-gone", (_event, details) => {
+    errorBuffer.push({ source: "main.renderProcessGone", message: `reason: ${details.reason}` });
+  });
 
   // Don't show a blank/white frame while the page is still loading.
   window.once("ready-to-show", () => window.show());
@@ -139,11 +197,19 @@ if (gotSingleInstanceLock) {
       // yet (that's a later step) - logged for now so this is at least
       // visible, not silent.
       console.warn(`Database at ${dbPath} was damaged and has been reset. The old file was kept at: ${opened.backupPath}`);
+      // Error Report popup. A FIXED, authored sentence - never
+      // opened.backupPath or the dbPath template string above, both of
+      // which contain this machine's real OS username (CLAUDE.md 5.4/
+      // 7.5). Recorded, not pushed to the renderer: the app already
+      // recovered and continued normally, so there's nothing to
+      // interrupt the DJ over - this just leaves a trail.
+      errorBuffer.push({ source: "database", message: "Database file was damaged and was automatically reset; a backup of the damaged file was kept." });
     }
     if (opened.preMigrationBackupPath) {
       console.log(
         `[ccdj] Migrated the database to the latest schema. A verified backup from just before the migration is at: ${opened.preMigrationBackupPath}`
       );
+      errorBuffer.push({ source: "database", message: "Database was migrated to a newer schema; a verified backup was saved first." });
     }
 
     registerLibraryIpc(db);
@@ -151,9 +217,10 @@ if (gotSingleInstanceLock) {
     registerHistoryIpc(db);
     registerFileIpc(db);
     registerWindowIpc();
-    registerBackendIpc(db);
+    registerBackendIpc(db, errorBuffer);
     registerExportIpc(db);
     registerSaveTextFileIpc();
+    registerDiagnosticsIpc(db, errorBuffer);
     createWindow();
 
     // macOS keeps an app running with no open windows; clicking the dock

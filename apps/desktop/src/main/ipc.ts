@@ -42,6 +42,9 @@ import {
   type BackendPreferencesResult,
   type SessionEventResult
 } from "./backendClient.ts";
+import type { ErrorBuffer } from "./diagnostics/errorBuffer.ts";
+import { buildErrorReport, errorReportToJson, extractRecentActivity } from "./diagnostics/buildErrorReport.ts";
+import { sessionEventRoute } from "./diagnostics/sessionEventRoute.ts";
 
 function buildImportSummary(db: Database.Database, imported: ReturnType<typeof importLibraryFromCsvText>) {
   const blankLinesSkipped = imported.rejected.filter((r) => r.isBlankLine).length;
@@ -339,9 +342,36 @@ export function registerWindowIpc(): void {
 // be unit-tested without a real IPC/Electron environment). This handler
 // only owns the one piece that's genuinely tied to app lifetime: where
 // the cached revision lives between calls.
-export function registerBackendIpc(db: Database.Database): void {
-  ipcMain.handle("backend:checkHealth", () => checkBackendHealth());
-  ipcMain.handle("backend:createSession", () => createBackendSession());
+// Error Report popup. The one place a failed backend call becomes a
+// whitelisted diagnostic entry - picks only route (a label WE chose,
+// never a raw URL)/errorCode (already a safe server-chosen enum string)/
+// message (the already-shaped `result.error` string these functions
+// already return, never a raw caught Error). Never auto-pops the modal:
+// every one of these call sites already shows its own failure inline on
+// the screen that made the call (CLAUDE.md 4.7, R13's banners, etc.) -
+// this only makes sure a DJ who later clicks "Report a Problem" has the
+// trail, it doesn't interrupt them a second time for something already
+// handled gracefully once.
+function recordIfFailed(
+  errorBuffer: ErrorBuffer,
+  route: string,
+  result: { ok: boolean; error?: string; errorCode?: string }
+): void {
+  if (result.ok) return;
+  errorBuffer.push({ source: "backend.call", route, message: result.error ?? "unknown error", errorCode: result.errorCode });
+}
+
+export function registerBackendIpc(db: Database.Database, errorBuffer: ErrorBuffer): void {
+  ipcMain.handle("backend:checkHealth", async () => {
+    const result = await checkBackendHealth();
+    if (!result.reachable) recordIfFailed(errorBuffer, "checkHealth", { ok: false, error: result.error });
+    return result;
+  });
+  ipcMain.handle("backend:createSession", async () => {
+    const result = await createBackendSession();
+    recordIfFailed(errorBuffer, "createSession", result);
+    return result;
+  });
 
   // Step 5, piece 4 (daisy-chain/votes): the renderer owns the session's
   // sessionId/clientSeq/stateVersion bookkeeping (plain numbers/ids, not
@@ -351,8 +381,23 @@ export function registerBackendIpc(db: Database.Database): void {
   // server-side (Phase 4, sessionEvents.js); it only relays the event.
   ipcMain.handle(
     "backend:sendSessionEvent",
-    (_event, sessionId: string, event: Record<string, unknown>): Promise<SessionEventResult> =>
-      sendSessionEvent(sessionId, event)
+    async (_event, sessionId: string, event: Record<string, unknown>): Promise<SessionEventResult> => {
+      const result = await sendSessionEvent(sessionId, event);
+      // STALE_EVENT/STATE_CONFLICT are expected, routine traffic (the
+      // client resyncs and moves on, CLAUDE.md 6.3) - not diagnostic
+      // noise worth burning one of the buffer's 50 slots on.
+      //
+      // Found 2026-12-09 (Ranjish's real-window test, backend stopped):
+      // every session-event failure recorded the same flat
+      // "sendSessionEvent" label, indistinguishable whether a seed drop,
+      // a vote, a retry, or a slider change triggered it. Labeled by the
+      // real event type now (sessionEventRoute.ts) - reads ONLY
+      // event.type, never any other field on the event.
+      if (!result.ok && result.errorCode !== "STALE_EVENT" && result.errorCode !== "STATE_CONFLICT") {
+        recordIfFailed(errorBuffer, sessionEventRoute(event), result);
+      }
+      return result;
+    }
   );
 
   ipcMain.handle(
@@ -377,6 +422,7 @@ export function registerBackendIpc(db: Database.Database): void {
         params
       );
       cachedLibraryRevision = revision;
+      recordIfFailed(errorBuffer, "recommendTrackCheat", result);
       return result;
     }
   );
@@ -397,6 +443,7 @@ export function registerBackendIpc(db: Database.Database): void {
         params
       );
       cachedLibraryRevision = revision;
+      recordIfFailed(errorBuffer, "buildCrate", result);
       return result;
     }
   );
@@ -413,6 +460,46 @@ export function registerBackendIpc(db: Database.Database): void {
         doPlay: Array<{ type: string; value: string; persistent: boolean }>;
         doNotPlay: Array<{ type: string; value: string; persistent: boolean }>;
       }
-    ): Promise<BackendPreferencesResult> => savePreferences(params)
+    ): Promise<BackendPreferencesResult> => {
+      const result = await savePreferences(params);
+      recordIfFailed(errorBuffer, "savePreferences", result);
+      return result;
+    }
+  );
+}
+
+// Error Report popup. Two calls from the renderer:
+//   - recordRendererError: the renderer's own window.onerror/
+//     unhandledrejection handler (App.tsx) relays a WHITELISTED entry up
+//     here (never a raw Error object, never .stack - enforced by the
+//     type signature itself, not just convention).
+//   - buildReport: assembles the final report (whitelisted buffer +
+//     app version/platform + the DJ's typed description + a trimmed
+//     slice of local history) and hands back ready-to-copy/download JSON.
+//     Download reuses the existing saveTextToFile (files:saveTextToFile)
+//     from the renderer side - this handler only builds the text.
+export function registerDiagnosticsIpc(db: Database.Database, errorBuffer: ErrorBuffer): void {
+  ipcMain.handle(
+    "diagnostics:recordRendererError",
+    (_event, input: { source: "renderer.windowError" | "renderer.unhandledRejection"; message: string }) => {
+      errorBuffer.push(input);
+      return true;
+    }
+  );
+
+  ipcMain.handle(
+    "diagnostics:buildReport",
+    (_event, params: { userDescription: string; capturedErrorMessage: string | null }) => {
+      const recentActivity = extractRecentActivity(listHistory(db, 10));
+      const report = buildErrorReport({
+        appVersion: app.getVersion(),
+        platform: process.platform,
+        userDescription: params.userDescription,
+        capturedErrorMessage: params.capturedErrorMessage,
+        diagnostics: errorBuffer.list(),
+        recentActivity
+      });
+      return { reportJson: errorReportToJson(report) };
+    }
   );
 }

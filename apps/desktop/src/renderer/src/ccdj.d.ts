@@ -202,6 +202,31 @@ interface CcdjSaveTextFileResult {
   filePath?: string;
 }
 
+// Error Report popup. The input type itself IS the whitelist (CLAUDE.md
+// 5.4/7.5) - no field exists here for a raw Error object or a stack
+// trace, so nothing upstream of main/ipc.ts's own buildEntry() can send
+// one even by mistake.
+type CcdjDiagnosticSource = "renderer.windowError" | "renderer.unhandledRejection";
+
+interface CcdjRecordRendererErrorInput {
+  source: CcdjDiagnosticSource;
+  message: string;
+}
+
+interface CcdjBuildReportInput {
+  userDescription: string;
+  capturedErrorMessage: string | null;
+}
+
+interface CcdjBuildReportResult {
+  reportJson: string;
+}
+
+interface CcdjDiagnosticCapturedEvent {
+  message: string;
+  t: number;
+}
+
 interface Window {
   ccdj: {
     library: {
@@ -276,5 +301,11 @@ interface Window {
     // B2 - general, not export-specific. B6 and anything later call
     // this directly.
     saveTextToFile: (options: CcdjSaveTextFileOptions) => Promise<CcdjSaveTextFileResult>;
+    // Error Report popup.
+    diagnostics: {
+      recordRendererError: (input: CcdjRecordRendererErrorInput) => Promise<boolean>;
+      buildReport: (input: CcdjBuildReportInput) => Promise<CcdjBuildReportResult>;
+      onCaptured: (callback: (event: CcdjDiagnosticCapturedEvent) => void) => () => void;
+    };
   };
 }

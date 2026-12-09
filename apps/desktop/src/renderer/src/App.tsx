@@ -26,7 +26,9 @@ import type { MatchedResult } from "./playlistCheat/matchPlaylist.ts";
 import SettingsPopup from "./settings/SettingsPopup";
 import StyleProfilePopup from "./settings/StyleProfilePopup";
 import HistoryPopup from "./settings/HistoryPopup";
+import ErrorReportPopup from "./settings/ErrorReportPopup";
 import StartupPrefsReminder from "./settings/StartupPrefsReminder";
+import { captureIfNone, resetCapture, type CapturedDiagnostic } from "./diagnostics/captureGate";
 import { parseStoredPrefs, buildStoredPrefsPayload, type PrefListEntry } from "./settings/prefsLists";
 import AppHeader from "./header/AppHeader";
 import AccountTab from "./account/AccountTab";
@@ -176,6 +178,16 @@ export default function App(): React.JSX.Element {
   const [showSettingsPopup, setShowSettingsPopup] = useState(false);
   const [showStyleProfilePopup, setShowStyleProfilePopup] = useState(false);
   const [showHistoryPopup, setShowHistoryPopup] = useState(false);
+  // Error Report popup. Standing Rule #2 (CLAUDE2.md): lives HERE, not
+  // inside AccountTab, for a different reason than the usual "survives
+  // a tab switch" case (the modal itself blocks tab-switching while
+  // open, same as every other popup in this tier) - the real reason is
+  // that an uncaught error can happen on ANY tab, and the modal has to
+  // render regardless of which one is active. AccountTab only renders
+  // when tab===4; a seed trapped there could never show up for an error
+  // that happened while the DJ was on Track Cheat.
+  const [capturedError, setCapturedError] = useState<CapturedDiagnostic | null>(null);
+  const [showErrorReportPopup, setShowErrorReportPopup] = useState(false);
 
   const [sharedSession, setSharedSession] = useState<SharedSession | null>(null);
   const [crateList, setCrateList] = useState<CrateTrack[]>([]);
@@ -246,6 +258,51 @@ export default function App(): React.JSX.Element {
   useEffect(() => {
     window.ccdj.getAppVersion().then(setAppVersion);
   }, []);
+
+  // Error Report popup - the real capture mechanism, ported from
+  // reference source lines 1383-1399 (window.onerror/unhandledrejection)
+  // with the dedup-burst fix (lines 1373-1382, captureGate.ts) applied
+  // from the start rather than discovered as a bug later. Two sources
+  // feed the SAME gate: this effect's own listeners (things that broke
+  // in the renderer), and main's "ccdj:diagnosticCaptured" push (things
+  // that broke in the main process - uncaughtException/unhandledRejection
+  // in main/index.ts, a catch point Mike's single-process prototype
+  // never had). Either path relays a WHITELISTED entry to main via
+  // diagnostics.recordRendererError (never a raw Error object, never
+  // .stack) and opens the SAME modal, first-in-a-burst wins.
+  useEffect(() => {
+    function capture(message: string): void {
+      setCapturedError((prev) => captureIfNone(prev, { message, t: Date.now() }));
+      setShowErrorReportPopup(true);
+    }
+
+    function onWindowError(event: ErrorEvent): void {
+      const message = event.message || "Unknown error";
+      capture(message);
+      void window.ccdj.diagnostics.recordRendererError({ source: "renderer.windowError", message });
+    }
+    function onUnhandledRejection(event: PromiseRejectionEvent): void {
+      const reason = event.reason as unknown;
+      const message = "Unhandled promise rejection: " + (reason instanceof Error ? reason.message : String(reason));
+      capture(message);
+      void window.ccdj.diagnostics.recordRendererError({ source: "renderer.unhandledRejection", message });
+    }
+
+    window.addEventListener("error", onWindowError);
+    window.addEventListener("unhandledrejection", onUnhandledRejection);
+    const unsubscribe = window.ccdj.diagnostics.onCaptured((event) => capture(event.message));
+
+    return () => {
+      window.removeEventListener("error", onWindowError);
+      window.removeEventListener("unhandledrejection", onUnhandledRejection);
+      unsubscribe();
+    };
+  }, []);
+
+  function closeErrorReportPopup(): void {
+    setShowErrorReportPopup(false);
+    setCapturedError(resetCapture());
+  }
 
   // Source lines 1486-1507 (the load effect) + 1513-1517 (the gated
   // show effect), split the same way here: load once, then a separate
@@ -441,7 +498,17 @@ export default function App(): React.JSX.Element {
           />
         )}
 
-        {tab === 4 && <AccountTab theme={derived} lightMode={theme.lightMode} appVersion={appVersion} />}
+        {tab === 4 && (
+          <AccountTab
+            theme={derived}
+            lightMode={theme.lightMode}
+            appVersion={appVersion}
+            onOpenErrorReport={() => {
+              setCapturedError(null);
+              setShowErrorReportPopup(true);
+            }}
+          />
+        )}
 
         {!gigMode && (
           <section style={{ border: "1px solid #444", borderRadius: 8, padding: "1rem", marginTop: "2rem" }}>
@@ -474,6 +541,8 @@ export default function App(): React.JSX.Element {
           setCurrentSessionTag={setCurrentSessionTag}
         />
       )}
+
+      {showErrorReportPopup && <ErrorReportPopup capturedErrorMessage={capturedError?.message ?? null} theme={derived} onClose={closeErrorReportPopup} />}
 
       {showPrefsReminder && (
         <StartupPrefsReminder
