@@ -464,6 +464,59 @@ I confirmed in a real window: an exact match ("OMI") still filters instantly, an
 
 ## Still open — not part of this catch-up
 
-- Error Report popup: one of the six Settings popups CLAUDE2.md's own table names, still unbuilt. Placeholder only; no commit implements it, and none should be implied here.
-- R13 (cached-fallback preference filters + banner, 5 commits, 2026-12-09): left out of this report on purpose. It's already fully documented in CLAUDE2.md and its own commit messages, and spans both `apps/server` and `apps/desktop`; folding it into a desktop-piece-numbered report here would misrepresent what it actually is.
+- R13 (cached-fallback preference filters + banner, 5 commits, 2026-12-09): left out of this report on purpose. It's already fully documented elsewhere, including its own commit messages, and spans both `apps/server` and `apps/desktop`; folding it into a desktop-piece-numbered report here would misrepresent what it actually is.
 - `apps/server`'s genre-tier investigation (`70e213d9`, 2026-12-08): excluded, since it's server-side, not Phase 5 desktop scope.
+
+---
+
+## Error Report popup (commit `bb6d885`, 2026-12-09)
+
+Mike's own Account tab already had a "Report a Problem" button. It built a report out of three things: the app name, a timestamp, and whatever the DJ typed. I built the real version. It auto-opens when something breaks and only ever holds a fixed set of fields.
+
+I checked how the reference app does this first. Its error reporting wraps `console.error` and `console.warn` into a rolling buffer and forwards the raw error object into the downloadable report, stack trace included. It excludes three things by name: the music library, API keys, personal files. It never restricts which fields reach the report at all. A stack trace or a stringified console argument can carry a real file path without anyone writing code that looks dangerous. A couple of the database error classes in this port already wrap raw filesystem error messages, and those can read out a real path with a real OS username in it. This risk is already sitting in the codebase, not hypothetical.
+
+I built the report by picking named fields instead. A timestamp, a fixed source label, a capped message, and for a couple of catch points a route and an error code the server already chose. Nothing gets spread from a caught error object into an entry. The message field, the one free-text field left, gets scrubbed for anything shaped like a Windows or Mac path before it's stored.
+
+The buffer lives in the main process. This app has catch points the reference app's single browser tab never had: a crash in the main process, a database that failed to open, a renderer that died outright. I wired up all three on top of the window-level error listener the reference app already had. One bug I kept on purpose: a burst of several errors landing close together used to tear the modal down and rebuild it on every one, so a click could land mid-rebuild and look broken. Only the first error in a burst gets captured now. Everything after it in the same burst is dropped until the modal closes. I pulled that into its own small function so I could run it against a fake burst and watch it hold.
+
+Real-window check, confirmed. The popup opened and closed. The diagnostics count climbed from 0 to 3 across three real failures. The downloaded report had no username, no file path, no track name in it anywhere. The count survived switching tabs and coming back.
+
+---
+
+## The sendSessionEvent label, and getting it wrong on the first read (commit `bb6d885`, 2026-12-09)
+
+I stopped the backend server and ran four searches to test the new report. All four showed up in the diagnostics list labeled `sendSessionEvent`. None showed up labeled `recommendTrackCheat`, the actual recommend call. On its own that looked like a missing wire.
+
+It wasn't. The line that records a failed `recommendTrackCheat` call is right there in the handler. I stubbed a server response and watched the entry land to prove it fires. The real explanation was upstream of that handler. A Track Cheat search sends a session event first and the recommend call second. If the session event fails, the screen returns before the recommend call ever runs. With the whole backend down, the first network call already fails, so the second one never gets a chance to run either. Four searches, four identical failures, all at the same early step.
+
+What was actually wrong, once I'd ruled that out: every session-event failure recorded the same flat label no matter which DJ action caused it. A seed drop, a vote, a retry, and a slider change all failing for the same reason looked identical in the report. I labeled each one by its real event type instead, with a fixed "unknown" for anything not on the known list. It only reads that one field off the event. One of those event shapes carries the DJ's own Do Not Play text, and that text should never end up in a label.
+
+Real-window check, confirmed. A seed-drop failure downloaded with the label `sendSessionEvent:seedDropped` instead of the old flat string. Same check for leaks, same result.
+
+---
+
+## Removing the leftover note from History (commit `bed4abc`, 2026-12-09)
+
+The History panel had a red note under the session-tag field, listing which pieces of the panel were finished by their internal letters. Its own comment said it should come out once the work it tracked landed. That work landed weeks ago. I deleted the note and the comment above it. Nothing else on the screen changed.
+
+While I was in there I checked the rest of the renderer for the same kind of thing. Leftover notes, placeholders, debug text, anything a user would see that was written for the team and not for Mike. I found three more. Two are a bold "TESTING CONTROL" line on Track Cheat and Crate Cheat showing the effort dropdown next to a raw session id, chain id, and depth. The Track Cheat one hides during Gig Mode. The Crate Cheat one never hides. The third is a whole diagnostics panel at the bottom of every tab. It already says of itself that it isn't part of Mike's app. I left all three alone and wrote down what each one is and where it lives, since whether they ship in an early build or get pulled first isn't something to decide in passing while fixing something else.
+
+I didn't do a real-window pass for this one. Typecheck, the build, and the full test suite stayed clean, and that's what I'm standing on here.
+
+---
+
+## A dev-only way to point at a different database (commit `c0dca0c`, 2026-12-09)
+
+I needed to see the empty-library card without wiping my real library to do it. The app had no way to open anything other than the one real database file under my profile. The path was a single hardcoded line. Two existing scripts in this project already pass around an env var named `CCDJ_DB_PATH` for pointing a tool at a copied-aside database instead of the live one. I reused that name.
+
+The override only works in a dev build. A packaged build ignores `CCDJ_DB_PATH` even if it's sitting in the environment. A value left over in a shell from a test session should never be able to redirect a shipped build's real data during a live set.
+
+I pulled the actual decision into its own small function so I could test the gating directly. One test sets the override on a dev build and checks it wins. A second test sets the same override on a packaged build and checks it's ignored.
+
+Real-window check, confirmed. I built a fresh, empty database by calling the app's own database-opening function against a new file, pointed `CCDJ_DB_PATH` at it, and ran the app against it. The empty-library card rendered on Track Cheat, Playlist Cheat, and Crate Cheat. The Library tab showed just the import drop zone, nothing broken underneath it. The "Go To Library" button on the card switched tabs. Closing the dev shell and running normally again picked the real library back up, untouched.
+
+---
+
+## What's different about today's batch
+
+Every piece above except the History note removal got checked in the real app before I called it done. Earlier pieces in this phase sometimes shipped with that check still open and picked up later. This batch got it at the time, for everything but the one exception noted above.
