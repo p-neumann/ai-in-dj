@@ -33,7 +33,11 @@ export type TrackCheatResultState =
   | { status: "done"; data: CcdjTrackCheatResult }
   | { status: "likedAsSeed"; matches: LikeAsSeedMatch[] }
   | { status: "notFoundInLibrary"; query: string }
-  | { status: "error"; message: string };
+  // R13 (CLAUDE2.md, 2026-12-10): errorCode is optional - only set when
+  // the server attached one (e.g. CACHED_FALLBACK_EXHAUSTED), same
+  // STALE_EVENT-style plumbing as session events. A plain thrown
+  // exception (network down, etc.) has no server error code at all.
+  | { status: "error"; message: string; errorCode?: string };
 
 export interface TrackCheatWork {
   seedSearch: string;

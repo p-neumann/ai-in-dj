@@ -241,7 +241,9 @@ export default function TrackCheatScreen({ sharedSession, updateSession, work, u
       });
       if (!data.ok) {
         void window.ccdj.history.update(entryId, { resultStatus: "error" });
-        updateWork({ result: { status: "error", message: data.error ?? "Unknown error" } });
+        // R13 (CLAUDE2.md, 2026-12-10): errorCode lets the render below
+        // tell CACHED_FALLBACK_EXHAUSTED apart from a plain error.
+        updateWork({ result: { status: "error", message: data.error ?? "Unknown error", errorCode: data.errorCode } });
         return;
       }
       session = {
@@ -710,13 +712,36 @@ export default function TrackCheatScreen({ sharedSession, updateSession, work, u
         </div>
       )}
 
-      {result.status === "error" && <p style={{ color: "#e03c3c", fontSize: 13 }}>Error: {result.message}</p>}
+      {/* R13 (CLAUDE2.md, 2026-12-10, item 2): source's staleResultsWarning
+          (line 1072), verbatim text, rendered at source lines 5703/5813.
+          CACHED_FALLBACK_EXHAUSTED gets the SAME warning styling, not the
+          plain red error line below - it's reporting the same underlying
+          situation (the live call failed, cache was the only hope), just
+          with nothing left to show after re-checking current exclusions/
+          library membership, not a generic crash. */}
+      {result.status === "error" && result.errorCode === "CACHED_FALLBACK_EXHAUSTED" ? (
+        <p style={{ color: "#a15c00", background: "rgba(161,92,0,0.12)", border: "1px solid rgba(161,92,0,0.4)", borderRadius: 8, padding: "8px 12px", fontSize: 13 }}>
+          {result.message}
+        </p>
+      ) : (
+        result.status === "error" && <p style={{ color: "#e03c3c", fontSize: 13 }}>Error: {result.message}</p>
+      )}
       {result.status === "notFoundInLibrary" && (
         <p style={{ color: "#e03c3c", fontSize: 13 }}>No match in your library for "{result.query}".</p>
       )}
       {isBusy && <p style={{ textAlign: "center", padding: "2rem 1rem" }}><span style={glowSweepStyle(theme)}>Finding What Plays Next</span></p>}
       {(result.status === "done" || result.status === "likedAsSeed") && (
         <div style={{ marginTop: "0.5rem" }}>
+          {/* R13, item 2: source's staleResultsWarning, verbatim text -
+              NOT gated behind !gigMode (unlike the diagnostics line right
+              below). Mike shows this in both his screen layouts (source
+              5703/5813) - a DJ mid-set is exactly who needs to see
+              "verify before playing," not someone this gets hidden from. */}
+          {result.status === "done" && result.data.cached && (
+            <p style={{ color: "#a15c00", background: "rgba(161,92,0,0.12)", border: "1px solid rgba(161,92,0,0.4)", borderRadius: 8, padding: "8px 12px", fontSize: 13, marginBottom: "0.5rem" }}>
+              ⚠ Live fetch failed (possibly rate limit/quota/network) — showing a CACHED result set from an earlier fetch for this exact seed, not fresh data. Verify before playing.
+            </p>
+          )}
           {!gigMode && result.status === "done" && (
             <p style={{ fontSize: 12, color: GRAY }}>
               {result.data.returned ?? 0} of {result.data.requested ?? 0} requested &middot; candidate pool{" "}
