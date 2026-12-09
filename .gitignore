@@ -61,3 +61,8 @@ apps/desktop/test/fixtures/reveal-in-finder-manual-test.csv
 # October not to share this folder) - kept on disk, excluded here so it
 # can't be re-added by accident.
 apps/server/manual-test/
+
+# Throwaway analysis scripts for the Track Cheat genre investigation
+# (2026-12-04) - real data pulled from the real library CSV, kept for
+# re-running against more seeds, never meant to be committed.
+.scratch-genre-analysis/

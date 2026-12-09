@@ -85,7 +85,15 @@ export function mergeTypeLockIntoCtx(ctxIn, typeLock, lib) {
   var merged = shuffleArr(missing).concat(ctxIn.indexed.map(function (e) { return e.track; }));
   return {
     indexed: merged.map(function (t, i) { return { id: i, track: t }; }),
-    context: merged.map(function (t, i) { return [i, getDisplayName(t), t.bpm || "", t.key || "", t["play count"] || t.playcount || "0", t.year || "", t.genre || ""].join("|"); }).join("\n")
+    context: merged.map(function (t, i) { return [i, getDisplayName(t), t.bpm || "", t.key || "", t["play count"] || t.playcount || "0", t.year || "", t.genre || ""].join("|"); }).join("\n"),
+    // Step 1 instrumentation (CLAUDE2.md, 2026-12-04): pass tierCounts
+    // through unchanged when the input ctx has it - this merge adds
+    // type-lock-matched tracks on top of buildSmartCtx's own buckets, it
+    // doesn't re-bucket anything, so the original tier counts are still
+    // the accurate "before this merge" picture. Purely additive - ctxIn
+    // without a tierCounts field (e.g. a hand-built test fixture) simply
+    // carries forward undefined, same as today.
+    tierCounts: ctxIn.tierCounts
   };
 }
 

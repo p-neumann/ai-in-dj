@@ -69,6 +69,19 @@ export function buildSmartCtx(library, seedGenre, shuffle, eraHint, seedBpm, ret
     indexed: combined.map(function (t, i) { return { id: i, track: t }; }),
     context: combined.map(function (t, i) {
       return [i, getDisplayName(t), t.bpm || "", t.key || "", t["play count"] || t.playcount || "0", t.year || "", t.genre || ""].join("|");
-    }).join("\n")
+    }).join("\n"),
+    // CLAUDE2.md (2026-12-04, Track Cheat genre/era investigation, Step 1):
+    // pure measurement, additive only - the four bucket sizes BEFORE
+    // slicing, so a caller can tell "100 candidates, all genre-matched"
+    // apart from "100 candidates, mostly backfill" instead of only ever
+    // seeing the final capped total. Does not affect combined/indexed/
+    // context above in any way - computed from the same genreEra/
+    // genreOnly/eraOnly/other arrays, read-only.
+    tierCounts: {
+      genreEra: genreEra.length,
+      genreOnly: genreOnly.length,
+      eraOnly: eraOnly.length,
+      other: other.length
+    }
   };
 }

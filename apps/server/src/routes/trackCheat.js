@@ -355,11 +355,24 @@ export async function recommendTrackCheat(request, provider) {
   let fallbackDepth = 0;
   let cached = false;
   let candidatePoolSize = 0;
+  let tierCounts = null;
   const aiCalls = [];
 
   try {
     const ctx1 = buildCtxFor(true, false, vibe > 0);
     candidatePoolSize = ctx1.indexed.length;
+    // CLAUDE2.md (2026-12-04), Step 1: pure measurement, no behaviour
+    // change - buildSmartCtx already sorts every track into one of four
+    // tier buckets before slicing to 100; this just makes the sizes
+    // visible instead of only ever seeing the final capped total.
+    tierCounts = ctx1.tierCounts || null;
+    if (tierCounts) {
+      console.log(
+        "[track-cheat] candidate pool: genreEra=" + tierCounts.genreEra +
+        " genreOnly=" + tierCounts.genreOnly + " eraOnly=" + tierCounts.eraOnly +
+        " other=" + tierCounts.other + " (candidatePoolSize=" + candidatePoolSize + ")"
+      );
+    }
     const call1 = await callAndResolve(provider, seedName, ctx1, sys(currentVibe, false, null), currentVibe, effectiveRange, allEx, playedNames, likedNames, debugOverride);
     aiCalls.push(call1.callDiag);
     resolved = call1.resolved;

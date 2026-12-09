@@ -56,7 +56,31 @@ export const ARTIST_GENRE_MAP = {
   "bone thugs-n-harmony":"hip hop","bone thugs n harmony":"hip hop",
   "three 6 mafia":"hip hop","8ball & mjg":"hip hop","ugk":"hip hop",
   "scarface":"hip hop","z-ro":"hip hop","chamillionaire":"hip hop",
-  "paul wall":"hip hop","mike jones":"hip hop","slim thug":"hip hop"
+  "paul wall":"hip hop","mike jones":"hip hop","slim thug":"hip hop",
+  // Added 2026-12-04 (CLAUDE2.md, Step 4, Mike's "No Diggity" genre
+  // report): the top real, frequently-seeded artists in Crates.csv found
+  // missing by direct measurement (.scratch-genre-analysis/
+  // missingGenreArtists.mjs - track counts in that file, not guessed).
+  // Blackstreet is the motivating case (24 tracks, 0 matches today).
+  // Classification is a best-effort single-genre judgment call, same as
+  // every existing entry above - not an authoritative source. A few
+  // artists already have an ERA map entry but no GENRE map entry (e.g.
+  // Montell Jordan, DMX, Eve, Soulja Boy, Beastie Boys, Jackson 5,
+  // Stevie Wonder, Marvin Gaye) - those two maps were never kept in sync.
+  // A few more are added as a second string variant only, because the
+  // real CSV's artist field has different punctuation/spacing than an
+  // existing key the substring-match already covers for OTHER spellings
+  // (e.g. "jay z" vs. the existing "jay-z"; "r kelly" vs. "r. kelly";
+  // "mary j blige" vs. "mary j. blige"; "notorious big" vs. "notorious
+  // b.i.g.") - not a new artist, just closing a punctuation gap.
+  "blackstreet":"r&b","bell biv devoe":"r&b","jodeci":"r&b","boyz ii men":"r&b",
+  "mary j blige":"r&b","r kelly":"r&b","montell jordan":"r&b","kelis":"r&b",
+  "jackson 5":"r&b","stevie wonder":"r&b","marvin gaye":"r&b","michael jackson":"r&b",
+  "heavy d & the boyz":"hip hop","naughty by nature":"hip hop","dmx":"hip hop",
+  "notorious big":"hip hop","ll cool j":"hip hop","run dmc":"hip hop","jay z":"hip hop",
+  "eve":"hip hop","fetty wap":"hip hop","trinidad james":"hip hop","soulja boy":"hip hop",
+  "rae sremmurd":"hip hop","beastie boys":"hip hop","pharrell williams":"hip hop",
+  "madonna":"pop"
 };
 
 export const ARTIST_GENDER_MAP = {
