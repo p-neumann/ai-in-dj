@@ -49,3 +49,41 @@ export function listHistory(db: Database.Database, limit: number): HistoryRow[] 
     .all(limit) as Array<{ id: number; timestamp: number; entry: string }>;
   return rows.map((r) => ({ id: r.id, timestamp: r.timestamp, entry: JSON.parse(r.entry) }));
 }
+
+export interface HistoryDateCount {
+  dateKey: string; // "YYYY-MM-DD", local calendar day
+  count: number;
+}
+
+// History panel, Piece B (CLAUDE2.md, 2026-12-09) - replaces loading
+// every row to build the date sidebar. SQLite's own date() function
+// with the 'localtime' modifier groups by the same LOCAL calendar day
+// historyPeriods.ts's dateKeyFor already uses (both zero-pad to
+// "YYYY-MM-DD"), and GROUP BY here never reads the entry column at
+// all - this is the "cheap" half of load-dates-then-load-one-date.
+export function listHistoryDateCounts(db: Database.Database): HistoryDateCount[] {
+  return db
+    .prepare(
+      `SELECT date(timestamp / 1000, 'unixepoch', 'localtime') AS dateKey, COUNT(*) AS count
+       FROM history
+       GROUP BY dateKey
+       ORDER BY dateKey DESC`
+    )
+    .all() as HistoryDateCount[];
+}
+
+// The second half: full rows (with entry) for exactly one calendar day,
+// fetched only when the DJ actually clicks that date - never capped,
+// because it was never loading "everything" to begin with. Same date()
+// expression as listHistoryDateCounts above, so a row can never land in
+// a different bucket between the count and the detail fetch.
+export function listHistoryByDate(db: Database.Database, dateKey: string): HistoryRow[] {
+  const rows = db
+    .prepare(
+      `SELECT id, timestamp, entry FROM history
+       WHERE date(timestamp / 1000, 'unixepoch', 'localtime') = ?
+       ORDER BY id DESC`
+    )
+    .all(dateKey) as Array<{ id: number; timestamp: number; entry: string }>;
+  return rows.map((r) => ({ id: r.id, timestamp: r.timestamp, entry: JSON.parse(r.entry) }));
+}

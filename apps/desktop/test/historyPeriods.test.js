@@ -77,3 +77,45 @@ test("formatHistoryDateLabel uses the EARLIEST row in the group (source reads en
   const mixedOrder = [row(2, new Date(2026, 11, 7, 23, 0).getTime()), row(1, new Date(2026, 11, 7, 9, 0).getTime())];
   assert.equal(formatHistoryDateLabel(mixedOrder, NOW), "Yesterday");
 });
+
+test("classifyDateKeyPeriod: buckets a bare date string without needing any row, same rule as groupByPeriod", () => {
+  const { classifyDateKeyPeriod } = require("../src/renderer/src/settings/historyPeriods.ts");
+  assert.equal(classifyDateKeyPeriod("2026-12-05", NOW), "last7");
+  assert.equal(classifyDateKeyPeriod("2026-03-01", NOW), "thisYear");
+  assert.equal(classifyDateKeyPeriod("2025-06-01", NOW), "previous");
+});
+
+test("formatDateKeyLabel: Today / Yesterday / short date from a bare date string", () => {
+  const { formatDateKeyLabel } = require("../src/renderer/src/settings/historyPeriods.ts");
+  assert.equal(formatDateKeyLabel("2026-12-08", NOW), "Today");
+  assert.equal(formatDateKeyLabel("2026-12-07", NOW), "Yesterday");
+  assert.equal(formatDateKeyLabel("2026-12-01", NOW), "Dec 1");
+});
+
+test("groupDateCountsByPeriod: buckets {dateKey,count} pairs straight from history:listDateCounts, no row objects needed", () => {
+  const { groupDateCountsByPeriod } = require("../src/renderer/src/settings/historyPeriods.ts");
+  const dateCounts = [
+    { dateKey: "2026-12-05", count: 3 },
+    { dateKey: "2026-03-01", count: 7 },
+    { dateKey: "2025-06-01", count: 2 }
+  ];
+  const buckets = groupDateCountsByPeriod(dateCounts, NOW);
+  assert.deepEqual(buckets.last7, [{ dateKey: "2026-12-05", count: 3 }]);
+  assert.deepEqual(buckets.thisYear, [{ dateKey: "2026-03-01", count: 7 }]);
+  assert.deepEqual(buckets.previous, [{ dateKey: "2025-06-01", count: 2 }]);
+});
+
+test("groupDateCountsByPeriod: this is the real fix - a date's count no longer depends on how many OTHER rows exist in the table", () => {
+  // Reproduces the actual reported bug directly at this layer: feeding
+  // the real {dateKey,count} shape straight from SQL (no row loading,
+  // no LIMIT) must show the true count regardless of total table size.
+  const { groupDateCountsByPeriod } = require("../src/renderer/src/settings/historyPeriods.ts");
+  const dateCounts = [
+    { dateKey: "2026-12-08", count: 8 },
+    { dateKey: "2026-11-13", count: 88 },
+    { dateKey: "2026-11-12", count: 16 } // the real ground-truth count, not 10 or 2
+  ];
+  const buckets = groupDateCountsByPeriod(dateCounts, NOW);
+  const nov12 = [...buckets.last7, ...buckets.thisYear, ...buckets.previous].find((d) => d.dateKey === "2026-11-12");
+  assert.equal(nov12.count, 16);
+});

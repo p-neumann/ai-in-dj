@@ -81,13 +81,47 @@ export function groupByPeriod<T extends HistoryRowLike>(
 // midnight), unlike groupByPeriod above.
 export function formatHistoryDateLabel(rows: HistoryRowLike[], now: Date = new Date()): string {
   const firstTs = rows.length ? Math.min(...rows.map((r) => r.timestamp)) : now.getTime();
-  const key = dateKeyFor(firstTs);
+  return formatDateKeyLabel(dateKeyFor(firstTs), now);
+}
+
+// History panel, Piece B (CLAUDE2.md, 2026-12-09): the date-sidebar no
+// longer loads full rows to build itself (that was the 200-row-cap bug)
+// - it loads {dateKey, count} pairs instead (history:listDateCounts).
+// These two functions classify/label a bare dateKey string directly,
+// same math as groupByPeriod/formatHistoryDateLabel above, just without
+// needing any row to read a timestamp from - the dateKey string alone
+// already fully determines the answer.
+
+export function classifyDateKeyPeriod(dateKey: string, now: Date = new Date()): PeriodKey {
+  const d = new Date(dateKey + "T00:00:00");
+  const diffDays = Math.round((now.getTime() - d.getTime()) / 86400000);
+  if (diffDays < 7) return "last7";
+  if (d.getFullYear() === now.getFullYear()) return "thisYear";
+  return "previous";
+}
+
+export function formatDateKeyLabel(dateKey: string, now: Date = new Date()): string {
+  const d = new Date(dateKey + "T00:00:00");
   const todayKey = dateKeyFor(now.getTime());
   const diffDays = Math.round(
-    (new Date(todayKey + "T00:00:00").getTime() - new Date(key + "T00:00:00").getTime()) / 86400000
+    (new Date(todayKey + "T00:00:00").getTime() - new Date(dateKey + "T00:00:00").getTime()) / 86400000
   );
   if (diffDays === 0) return "Today";
   if (diffDays === 1) return "Yesterday";
-  const d = new Date(key + "T00:00:00");
   return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+export interface DateKeyBuckets<T> {
+  last7: T[];
+  thisYear: T[];
+  previous: T[];
+}
+
+export function groupDateCountsByPeriod<T extends { dateKey: string }>(
+  dateCounts: T[],
+  now: Date = new Date()
+): DateKeyBuckets<T> {
+  const buckets: DateKeyBuckets<T> = { last7: [], thisYear: [], previous: [] };
+  dateCounts.forEach((dc) => buckets[classifyDateKeyPeriod(dc.dateKey, now)].push(dc));
+  return buckets;
 }
