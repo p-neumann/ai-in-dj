@@ -19,6 +19,7 @@ import { app, BrowserWindow, dialog, shell } from "electron";
 import { join } from "node:path";
 import type Database from "better-sqlite3";
 import { openDatabase } from "./db/openDatabase.ts";
+import { resolveDbPath } from "./db/resolveDbPath.ts";
 import { getWindowBounds, saveWindowBounds } from "./db/windowBounds.ts";
 import { createErrorBuffer } from "./diagnostics/errorBuffer.ts";
 import {
@@ -174,7 +175,7 @@ if (gotSingleInstanceLock) {
   });
 
   app.whenReady().then(async () => {
-    const dbPath = join(app.getPath("userData"), "ccdj.sqlite");
+    const dbPath = resolveDbPath(app.isPackaged, process.env, app.getPath("userData"));
     let opened;
     try {
       opened = await openDatabase(dbPath);
