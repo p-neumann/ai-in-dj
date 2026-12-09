@@ -70,5 +70,21 @@ export const migrations: Migration[] = [
         );
       `);
     }
+  },
+  {
+    // History panel, Piece B, B1 (CLAUDE2.md, 2026-12-09, Ranjish's
+    // approval). Expand-only (CLAUDE.md 6.2): two new, nullable columns
+    // on the existing history table - every existing row gets NULL in
+    // both, untouched otherwise. ADD COLUMN is metadata-only in SQLite;
+    // it does not rewrite the entry TEXT column or any existing row.
+    // These two columns are additive storage only - nothing in this
+    // migration reads or writes them yet; that's B5's job.
+    version: 4,
+    up(db) {
+      db.exec(`
+        ALTER TABLE history ADD COLUMN note TEXT;
+        ALTER TABLE history ADD COLUMN sessionTag TEXT;
+      `);
+    }
   }
 ];
