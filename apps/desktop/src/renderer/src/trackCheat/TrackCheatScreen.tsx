@@ -72,7 +72,7 @@ import { recommendTrackCheat, sendSessionEvent } from "../api/backendClient";
 import { getVibeLabel } from "./vibeLabels";
 import { buildLikeAsSeedMatches } from "./likeAsSeed";
 import { resolveSeedTrack } from "./fuzzyFind";
-import { buildHistorySeedEntry, resolveVotePatch, type HistoryResultRow, type HistoryTrigger } from "./historyEntry";
+import { buildHistorySeedEntry, resolveVotePatch, resolveResultStatus, type HistoryResultRow, type HistoryTrigger } from "./historyEntry";
 import type { TrackCheatWork } from "./trackCheatWork";
 import type { SharedSession } from "../App";
 import type { DerivedTheme } from "../theme/deriveTheme";
@@ -268,7 +268,11 @@ export default function TrackCheatScreen({ sharedSession, updateSession, work, u
         chainId: data.chain?.chainId ?? null,
         chainDepth: data.chain?.depth ?? null,
         mode: data.mode ?? null,
-        resultStatus: resultRows.length > 0 ? "ok" : "empty",
+        // R13, item 4: a cached batch is logged as "cachedFallback",
+        // never plain "ok" - matching source's logResultsForSeed
+        // (line 3628), which always logs this status when the cache
+        // fallback branch fired, regardless of how many results came back.
+        resultStatus: resolveResultStatus(resultRows.length, data.cached ?? false),
         results: resultRows
       });
     } catch (error) {

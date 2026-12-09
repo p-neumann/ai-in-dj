@@ -27,6 +27,15 @@ export type HistoryTrigger = "freshSeed" | "search" | "daisyChain" | "manualRetr
 
 export type HistoryOutcome = "shown" | "up" | "down";
 
+// R13, item 4 (CLAUDE2.md, 2026-12-10). Source's logResultsForSeed
+// (1632-1652) always logs "cachedFallback" when the cache-fallback
+// branch fired (line 3628's logResultsForSeed(...,"cachedFallback",...)),
+// regardless of count. Before this, a cached batch was logged as plain
+// "ok" - indistinguishable from a real fresh batch in the History panel,
+// so a past stale-results session could never be told apart from a
+// genuine one after the fact.
+export type HistoryResultStatus = "pending" | "ok" | "empty" | "error" | "cachedFallback";
+
 export interface HistoryResultRow {
   trackId: number;
   name: string;
@@ -43,7 +52,7 @@ export interface HistorySeedEntry {
   chainId: string | null;
   chainDepth: number | null;
   mode: string | null;
-  resultStatus: "pending" | "ok" | "empty" | "error";
+  resultStatus: HistoryResultStatus;
   results: HistoryResultRow[];
   note: string | null;
   at: string;
@@ -121,4 +130,14 @@ export function resolveVotePatch(
   const stillCurrent = liveEntryId === snapshot.entryId;
   const base = stillCurrent ? liveResults : snapshot.results;
   return { entryId: snapshot.entryId, results: patchResultOutcome(base, trackId, outcome), shouldWriteRef: stillCurrent };
+}
+
+// R13, item 4: cached takes priority over the count - a cached batch is
+// never logged as plain "ok"/"empty" even though it has real results
+// (or, since R13's A+C fix, always has at least one - CACHED_FALLBACK_
+// EXHAUSTED throws a real error instead of ever reaching this function
+// with cached:true and zero results).
+export function resolveResultStatus(resultCount: number, cached: boolean): HistoryResultStatus {
+  if (cached) return "cachedFallback";
+  return resultCount > 0 ? "ok" : "empty";
 }

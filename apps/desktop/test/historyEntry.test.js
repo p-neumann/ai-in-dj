@@ -4,7 +4,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { buildHistorySeedEntry, patchResultOutcome } = require("../src/renderer/src/trackCheat/historyEntry.ts");
+const { buildHistorySeedEntry, patchResultOutcome, resolveResultStatus } = require("../src/renderer/src/trackCheat/historyEntry.ts");
 
 test("buildHistorySeedEntry: pulls bpm/key/genre/year from the real library row when one was resolved", () => {
   const seedTrack = { displayName: "Daft Punk - One More Time", bpm: 123, key: "4A", genre: "house", year: 2000 };
@@ -44,4 +44,18 @@ test("patchResultOutcome: an unknown trackId changes nothing", () => {
   const results = [{ trackId: 1, name: "A", bpm: 120, key: "1A", outcome: "shown" }];
   const next = patchResultOutcome(results, 999, "up");
   assert.deepEqual(next, results);
+});
+
+// R13, item 4 (CLAUDE2.md, 2026-12-10). Source's logResultsForSeed
+// always logs "cachedFallback" (line 3628) when the cache-fallback
+// branch fired - before this, a cached batch with real results logged
+// as plain "ok", indistinguishable from a genuinely fresh batch.
+
+test("resolveResultStatus: cached takes priority over the count - logs 'cachedFallback' even with real results, not 'ok'", () => {
+  assert.equal(resolveResultStatus(5, true), "cachedFallback");
+});
+
+test("resolveResultStatus: not cached - falls back to the existing ok/empty rule", () => {
+  assert.equal(resolveResultStatus(5, false), "ok");
+  assert.equal(resolveResultStatus(0, false), "empty");
 });
