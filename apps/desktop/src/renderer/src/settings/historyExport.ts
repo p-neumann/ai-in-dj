@@ -20,12 +20,16 @@ export function formatHistoryAsJson(rows: CcdjHistoryRow[]): string {
   return JSON.stringify(rows, null, 2);
 }
 
+// B5 (CLAUDE2.md, 2026-12-09): note/sessionTag are real HistoryRow
+// fields (B1's columns) - CSV export was silently dropping both,
+// exporting only id/timestamp/entry. Widened to real columns, not
+// folded into the entry blob.
 export function formatHistoryAsCsv(rows: CcdjHistoryRow[]): string {
-  const header = "id,timestamp,entry";
+  const header = "id,timestamp,note,sessionTag,entry";
   const lines = rows.map((r) => {
     const iso = new Date(r.timestamp).toISOString();
     const entryJson = JSON.stringify(r.entry);
-    return [csvEscape(String(r.id)), csvEscape(iso), csvEscape(entryJson)].join(",");
+    return [csvEscape(String(r.id)), csvEscape(iso), csvEscape(r.note ?? ""), csvEscape(r.sessionTag ?? ""), csvEscape(entryJson)].join(",");
   });
   return [header, ...lines].join("\n");
 }

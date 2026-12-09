@@ -9,6 +9,17 @@ export interface HistoryRow {
   id: number;
   timestamp: number;
   entry: unknown;
+  // B1/B5 (CLAUDE2.md, 2026-12-09): real columns, not part of the entry
+  // blob - source's setEntryNote (1772-1777) and sessionTag (1628) are
+  // both their own concepts, not Track-Cheat-result data, and a real
+  // column lets a future export/filter query by either without parsing
+  // every entry blob in the table.
+  note: string | null;
+  sessionTag: string | null;
+}
+
+function rowToHistoryRow(r: { id: number; timestamp: number; entry: string; note: string | null; sessionTag: string | null }): HistoryRow {
+  return { id: r.id, timestamp: r.timestamp, entry: JSON.parse(r.entry), note: r.note, sessionTag: r.sessionTag };
 }
 
 // Piece 20 (History panel, Piece A - recording, 2026-11-14) - now
@@ -20,8 +31,15 @@ export interface HistoryRow {
 // it can hand this id straight back for updateHistoryEntry below,
 // which is more precise than his own name-search (two different
 // fetches can legitimately share a result name).
-export function appendHistoryEntry(db: Database.Database, entry: unknown): number {
-  const result = db.prepare("INSERT INTO history (timestamp, entry) VALUES (?, ?)").run(Date.now(), JSON.stringify(entry));
+//
+// B5 (2026-12-09): optional sessionTag, stamped in AT CREATION - matches
+// source line 1628 (`sessionTag:currentSessionTag||null` baked into the
+// entry object the moment it's built), not something patched in after
+// the fact. Defaults to null so every existing call site is unaffected.
+export function appendHistoryEntry(db: Database.Database, entry: unknown, sessionTag: string | null = null): number {
+  const result = db
+    .prepare("INSERT INTO history (timestamp, entry, sessionTag) VALUES (?, ?, ?)")
+    .run(Date.now(), JSON.stringify(entry), sessionTag);
   return Number(result.lastInsertRowid);
 }
 
@@ -34,20 +52,45 @@ export function appendHistoryEntry(db: Database.Database, entry: unknown): numbe
 // field(s) it's changing (e.g. the whole updated `results` array, not
 // a single result's delta), same division of responsibility his own
 // code uses.
+//
+// B1/B5 (2026-12-09): `note` and `sessionTag` are pulled OUT of the
+// patch and written to their real columns instead of being merged into
+// the entry blob - everything else in the patch still merges into the
+// blob exactly as before. One real home for each, not two.
 export function updateHistoryEntry(db: Database.Database, id: number, patch: Record<string, unknown>): boolean {
   const row = db.prepare("SELECT entry FROM history WHERE id = ?").get(id) as { entry: string } | undefined;
   if (!row) return false;
-  const entry = JSON.parse(row.entry);
-  const next = { ...entry, ...patch };
-  db.prepare("UPDATE history SET entry = ? WHERE id = ?").run(JSON.stringify(next), id);
+
+  const { note, sessionTag, ...blobPatch } = patch;
+  const sets: string[] = [];
+  const params: Record<string, unknown> = { id };
+
+  if (Object.keys(blobPatch).length > 0) {
+    const entry = JSON.parse(row.entry);
+    const next = { ...entry, ...blobPatch };
+    sets.push("entry = @entry");
+    params.entry = JSON.stringify(next);
+  }
+  if ("note" in patch) {
+    sets.push("note = @note");
+    params.note = (note as string | null) ?? null;
+  }
+  if ("sessionTag" in patch) {
+    sets.push("sessionTag = @sessionTag");
+    params.sessionTag = (sessionTag as string | null) ?? null;
+  }
+
+  if (sets.length > 0) {
+    db.prepare(`UPDATE history SET ${sets.join(", ")} WHERE id = @id`).run(params);
+  }
   return true;
 }
 
 export function listHistory(db: Database.Database, limit: number): HistoryRow[] {
   const rows = db
-    .prepare("SELECT id, timestamp, entry FROM history ORDER BY id DESC LIMIT ?")
-    .all(limit) as Array<{ id: number; timestamp: number; entry: string }>;
-  return rows.map((r) => ({ id: r.id, timestamp: r.timestamp, entry: JSON.parse(r.entry) }));
+    .prepare("SELECT id, timestamp, entry, note, sessionTag FROM history ORDER BY id DESC LIMIT ?")
+    .all(limit) as Array<{ id: number; timestamp: number; entry: string; note: string | null; sessionTag: string | null }>;
+  return rows.map(rowToHistoryRow);
 }
 
 export interface HistoryDateCount {
@@ -77,13 +120,17 @@ export function listHistoryDateCounts(db: Database.Database): HistoryDateCount[]
 // because it was never loading "everything" to begin with. Same date()
 // expression as listHistoryDateCounts above, so a row can never land in
 // a different bucket between the count and the detail fetch.
+//
+// B5 (2026-12-09): updated to select/return note and sessionTag too,
+// same as listHistory above - a row looks the same regardless of which
+// of these two functions found it.
 export function listHistoryByDate(db: Database.Database, dateKey: string): HistoryRow[] {
   const rows = db
     .prepare(
-      `SELECT id, timestamp, entry FROM history
+      `SELECT id, timestamp, entry, note, sessionTag FROM history
        WHERE date(timestamp / 1000, 'unixepoch', 'localtime') = ?
        ORDER BY id DESC`
     )
-    .all(dateKey) as Array<{ id: number; timestamp: number; entry: string }>;
-  return rows.map((r) => ({ id: r.id, timestamp: r.timestamp, entry: JSON.parse(r.entry) }));
+    .all(dateKey) as Array<{ id: number; timestamp: number; entry: string; note: string | null; sessionTag: string | null }>;
+  return rows.map(rowToHistoryRow);
 }

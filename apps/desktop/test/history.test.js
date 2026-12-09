@@ -67,11 +67,17 @@ test("updateHistoryEntry: a second patch only overwrites the keys it names, not 
   const db = new Database(":memory:");
   runMigrations(db);
 
-  const id = appendHistoryEntry(db, { seedName: "Song A", note: null, results: [{ trackId: 1, outcome: "shown" }] });
+  // B5 (CLAUDE2.md, 2026-12-09): note now has a real column (B1) - this
+  // test's own premise changed deliberately, not silently. It used to
+  // assert note landed inside entry.note (the only place it could, before
+  // the column existed); now it must land in the real column instead,
+  // and a note-only patch must still leave the blob's own fields (here,
+  // results) untouched - that part of the original intent is unchanged.
+  const id = appendHistoryEntry(db, { seedName: "Song A", results: [{ trackId: 1, outcome: "shown" }] });
   updateHistoryEntry(db, id, { note: "crowd loved this one" });
 
   const [row] = listHistory(db, 1);
-  assert.equal(row.entry.note, "crowd loved this one");
+  assert.equal(row.note, "crowd loved this one");
   assert.deepEqual(row.entry.results, [{ trackId: 1, outcome: "shown" }], "patching note alone must not drop results");
   db.close();
 });
@@ -82,5 +88,71 @@ test("updateHistoryEntry: an unknown id is a no-op, reported honestly as false, 
 
   const ok = updateHistoryEntry(db, 9999, { note: "x" });
   assert.equal(ok, false);
+  db.close();
+});
+
+// B5 (CLAUDE2.md, 2026-12-09): note/sessionTag get real columns (B1),
+// not blob fields. These prove the column routing directly.
+
+test("appendHistoryEntry: an optional sessionTag is stamped into the real column at creation time, matching source's line 1628 (baked in, not patched in later)", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+
+  const id1 = appendHistoryEntry(db, { n: "tagged" }, "wedding");
+  const id2 = appendHistoryEntry(db, { n: "untagged" });
+
+  const rows = listHistory(db, 2);
+  const tagged = rows.find((r) => r.id === id1);
+  const untagged = rows.find((r) => r.id === id2);
+  assert.equal(tagged.sessionTag, "wedding");
+  assert.equal(untagged.sessionTag, null, "no sessionTag argument defaults to null, not undefined or ''");
+  db.close();
+});
+
+test("listHistory and listHistoryByDate both return note/sessionTag as top-level fields, defaulting to null for a row nothing has patched yet", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+  const { listHistoryByDate } = require("../src/main/db/history.ts");
+
+  const now = new Date(2026, 11, 9, 12, 0).getTime();
+  const result = db.prepare("INSERT INTO history (timestamp, entry) VALUES (?, ?)").run(now, JSON.stringify({ n: 1 }));
+  const id = Number(result.lastInsertRowid);
+
+  const [fromList] = listHistory(db, 1);
+  assert.equal(fromList.note, null);
+  assert.equal(fromList.sessionTag, null);
+
+  const [fromByDate] = listHistoryByDate(db, "2026-12-09");
+  assert.equal(fromByDate.id, id);
+  assert.equal(fromByDate.note, null);
+  assert.equal(fromByDate.sessionTag, null);
+});
+
+test("updateHistoryEntry: note and sessionTag write to their real columns, not the entry blob, while other keys still merge into the blob in the SAME call", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+
+  const id = appendHistoryEntry(db, { seedName: "Song A", resultStatus: "pending" });
+  const ok = updateHistoryEntry(db, id, { note: "great combo", sessionTag: "club night", resultStatus: "ok" });
+  assert.equal(ok, true);
+
+  const [row] = listHistory(db, 1);
+  assert.equal(row.note, "great combo");
+  assert.equal(row.sessionTag, "club night");
+  assert.equal(row.entry.resultStatus, "ok", "resultStatus still merges into the blob, same as before B5");
+  assert.equal(row.entry.note, undefined, "note must NOT also be written into the blob - one real home, not two");
+  db.close();
+});
+
+test("updateHistoryEntry: patching note alone does not require or disturb sessionTag, and vice versa", () => {
+  const db = new Database(":memory:");
+  runMigrations(db);
+
+  const id = appendHistoryEntry(db, { n: 1 }, "wedding");
+  updateHistoryEntry(db, id, { note: "first dance was huge" });
+
+  const [row] = listHistory(db, 1);
+  assert.equal(row.note, "first dance was huge");
+  assert.equal(row.sessionTag, "wedding", "updating note alone must not clear the sessionTag set at creation");
   db.close();
 });
