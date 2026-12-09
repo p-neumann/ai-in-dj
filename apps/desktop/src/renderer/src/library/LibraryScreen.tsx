@@ -78,6 +78,15 @@ interface LibraryScreenProps {
 export default function LibraryScreen({ theme, onClearLibrary }: LibraryScreenProps): React.JSX.Element {
   const [allTracks, setAllTracks] = useState<CcdjLibraryRow[] | null>(null);
   const [search, setSearch] = useState("");
+  // Fuzzy/typo search (CLAUDE2.md, Phase 5): source line 6128's
+  // libSearchTimerRef/libSearchDebounced, 150ms. filterTracks' fuzzy
+  // fallback only runs on the keystrokes where exact substring search
+  // finds nothing (measured against the real ~38,486-track Crates.csv:
+  // 3-23ms for exact, ~165-310ms for the fuzzy fallback) - debouncing
+  // means that cost is paid once per typing PAUSE, not once per
+  // keystroke while still mid-word.
+  const [searchDebounced, setSearchDebounced] = useState("");
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [refreshSignal, setRefreshSignal] = useState(0);
   const [dragOver, setDragOver] = useState(false);
   const [importBusy, setImportBusy] = useState(false);
@@ -92,7 +101,25 @@ export default function LibraryScreen({ theme, onClearLibrary }: LibraryScreenPr
     window.ccdj.library.getAllTracks().then(setAllTracks);
   }, [refreshSignal]);
 
-  const filtered = useMemo(() => (allTracks ? filterTracks(allTracks, search) : []), [allTracks, search]);
+  useEffect(() => {
+    return () => {
+      if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    };
+  }, []);
+
+  function handleSearchChange(value: string): void {
+    setSearch(value);
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    searchTimerRef.current = setTimeout(() => setSearchDebounced(value), 150);
+  }
+
+  function handleSearchClear(): void {
+    if (searchTimerRef.current) clearTimeout(searchTimerRef.current);
+    setSearch("");
+    setSearchDebounced("");
+  }
+
+  const filtered = useMemo(() => (allTracks ? filterTracks(allTracks, searchDebounced) : []), [allTracks, searchDebounced]);
 
   const virtualizer = useVirtualizer({
     count: filtered.length,
@@ -140,7 +167,7 @@ export default function LibraryScreen({ theme, onClearLibrary }: LibraryScreenPr
   async function handleClearLibrary(): Promise<void> {
     await window.ccdj.library.clear();
     onClearLibrary();
-    setSearch("");
+    handleSearchClear();
     setImportMessage(null);
     setRefreshSignal((n) => n + 1);
   }
@@ -267,9 +294,9 @@ export default function LibraryScreen({ theme, onClearLibrary }: LibraryScreenPr
           <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: "0.75rem" }}>
             <div style={{ position: "relative", flex: 1 }}>
               <span style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)", fontSize: 13, color: theme.accentAlpha(0.5), pointerEvents: "none" }}>🔍</span>
-              <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search your library..." style={{ ...searchInputStyle(theme), paddingLeft: 36 }} />
+              <input value={search} onChange={(e) => handleSearchChange(e.target.value)} placeholder="Search your library..." style={{ ...searchInputStyle(theme), paddingLeft: 36 }} />
               {search && (
-                <button onClick={() => setSearch("")} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: GRAY, fontSize: 16, cursor: "pointer" }}>
+                <button onClick={handleSearchClear} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: GRAY, fontSize: 16, cursor: "pointer" }}>
                   ×
                 </button>
               )}
