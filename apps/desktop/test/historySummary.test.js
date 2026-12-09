@@ -3,7 +3,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 
-const { summarizeHistoryEntry, filterHistoryRows } = require("../src/renderer/src/settings/historySummary.ts");
+const { summarizeHistoryEntry, filterHistoryRows, extractResultChips } = require("../src/renderer/src/settings/historySummary.ts");
 
 test("summarizeHistoryEntry: pulls seed name, trigger, resultStatus, and tallies outcomes", () => {
   const entry = {
@@ -43,7 +43,10 @@ test("summarizeHistoryEntry: a foreign/unrecognized entry shape gets honest fall
     resultCount: 0,
     shownCount: 0,
     upCount: 0,
-    downCount: 0
+    downCount: 0,
+    vibeOffset: 0,
+    energyOffset: 0,
+    seedGenre: ""
   });
   assert.deepEqual(summarizeHistoryEntry("just a string"), {
     seedName: "(unrecognized entry)",
@@ -52,7 +55,10 @@ test("summarizeHistoryEntry: a foreign/unrecognized entry shape gets honest fall
     resultCount: 0,
     shownCount: 0,
     upCount: 0,
-    downCount: 0
+    downCount: 0,
+    vibeOffset: 0,
+    energyOffset: 0,
+    seedGenre: ""
   });
   const summary = summarizeHistoryEntry({ n: 1 });
   assert.equal(summary.seedName, "(no seed)");
@@ -91,4 +97,43 @@ test("filterHistoryRows: matches the trigger too, so 'every search-triggered one
 test("filterHistoryRows: no matches returns an empty array, not an error", () => {
   const rows = [{ id: 1, timestamp: 0, entry: { seed: { name: "A" }, trigger: "search" } }];
   assert.deepEqual(filterHistoryRows(rows, "nonexistent"), []);
+});
+
+test("extractResultChips: pulls name and outcome per result, matching source's results.map shape", () => {
+  const entry = {
+    results: [
+      { trackId: 1, name: "TLC - No Scrubs", outcome: "up" },
+      { trackId: 2, name: "Seal - Kiss From A Rose", outcome: "down" },
+      { trackId: 3, name: "Bobby Brown - Humpin' Around", outcome: "shown" }
+    ]
+  };
+  assert.deepEqual(extractResultChips(entry), [
+    { name: "TLC - No Scrubs", outcome: "up" },
+    { name: "Seal - Kiss From A Rose", outcome: "down" },
+    { name: "Bobby Brown - Humpin' Around", outcome: "shown" }
+  ]);
+});
+
+test("extractResultChips: a result row missing a name falls back to '?', matching source's r.name||\"?\"", () => {
+  assert.deepEqual(extractResultChips({ results: [{ outcome: "up" }] }), [{ name: "?", outcome: "up" }]);
+});
+
+test("extractResultChips: no results array, or not an object at all, returns empty - not a crash", () => {
+  assert.deepEqual(extractResultChips({}), []);
+  assert.deepEqual(extractResultChips(null), []);
+  assert.deepEqual(extractResultChips("not an object"), []);
+});
+
+test("summarizeHistoryEntry: pulls vibeOffset, energyOffset, and seed genre (source's Vibe/Energy/genre line, 5450)", () => {
+  const summary = summarizeHistoryEntry({ seed: { name: "X", genre: "House" }, vibeOffset: -3, energyOffset: 4, trigger: "freshSeed", resultStatus: "ok", results: [] });
+  assert.equal(summary.vibeOffset, -3);
+  assert.equal(summary.energyOffset, 4);
+  assert.equal(summary.seedGenre, "House");
+});
+
+test("summarizeHistoryEntry: missing vibeOffset/energyOffset/genre default to 0/0/'' , not undefined", () => {
+  const summary = summarizeHistoryEntry({ seed: { name: "X" }, trigger: "freshSeed", resultStatus: "ok", results: [] });
+  assert.equal(summary.vibeOffset, 0);
+  assert.equal(summary.energyOffset, 0);
+  assert.equal(summary.seedGenre, "");
 });
