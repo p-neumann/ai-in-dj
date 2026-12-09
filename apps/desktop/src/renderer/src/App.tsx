@@ -97,15 +97,16 @@ export interface PlaylistCheatWork {
   vibePromptText: string;
   results: MatchedResult[];
   selected: Record<number, number>;
-  // "Don't repeat this session" (CLAUDE2.md, step 2a of 2) - source's
+  // "Don't repeat this session" (CLAUDE2.md, steps 2a+2b) - source's
   // crateShownTracks (line 1190), same top-level App state shape his
   // whole app uses, lifted here for the same unmount reason as the
   // rest of this interface. Keyed by srcKey ("pl:"+sourceArtist+"|"+
-  // sourceName, source line 4756) -> {location-or-displayName: true}.
-  // Scaffolded here now so step 2b (the actual exclusion rule) only
-  // has to add logic against already-lifted state, not plumb the
-  // state AND the logic in the same change. Nothing reads or writes
-  // this yet - this step only adds the shuffle (source line 1929).
+  // sourceName, source line 4756) -> {displayName: true} (our
+  // CcdjLibraryRow has no `location` field at all - Phase 5 piece 2's
+  // deliberate lean-transfer design - so unlike his t.location||
+  // getDisplayName(t) fallback, displayName is the only key available
+  // here). Read and written by PlaylistCheatScreen's handleMatch via
+  // matchPlaylist.ts's matchPlaylistFromPlainText/recordShownTracks.
   shownTracks: Record<string, Record<string, true>>;
 }
 

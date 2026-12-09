@@ -10,10 +10,11 @@
 // shuffle before calling it, solved that. The shuffle itself lives in
 // matchPlaylist.ts (step 2a, CLAUDE2.md), not here - this function
 // stays the same deterministic picker either way; shuffling its INPUT
-// is what gives tie-broken results real variety build to build.
-// Deliberately NOT ported here: the cross-build "don't show the same
-// pick again this session" tracking (pickWithSessionVariety's shownSet
-// half) - deferred to step 2b.
+// is what gives tie-broken results real variety build to build. The
+// cross-build "don't show the same pick again this session" tracking
+// (pickWithSessionVariety's shownSet half, step 2b) lives in its own
+// pickWithSessionVariety.ts, which calls this function - not ported
+// here, to keep this file a pure, stateless picker.
 
 import { getRemixPriority } from "./remixPriority.ts";
 

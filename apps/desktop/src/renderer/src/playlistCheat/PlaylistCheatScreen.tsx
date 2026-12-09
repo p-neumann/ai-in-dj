@@ -67,7 +67,7 @@
 //   open for Mike rather than copy a bug we already doubt is intended.
 
 import { useEffect, useRef, useState } from "react";
-import { matchPlaylistFromPlainText } from "./matchPlaylist.ts";
+import { matchPlaylistFromPlainText, recordShownTracks } from "./matchPlaylist.ts";
 import { buildPlaylistExportData } from "./buildPlaylistExportData.ts";
 import type { CrateTrack, PlaylistCheatWork } from "../App";
 import type { DerivedTheme } from "../theme/deriveTheme";
@@ -135,12 +135,17 @@ export default function PlaylistCheatScreen({ onAddToCrate, work, setWork, theme
 
   function handleMatch(): void {
     if (!work.plainText.trim() || isBusy) return;
-    const matched = matchPlaylistFromPlainText(work.plainText, library, work.resultCount, work.vibePromptText);
+    // Step 2b (CLAUDE2.md): read work.shownTracks to exclude anything
+    // already shown this session, then record this build's own picks
+    // back into it - matches source's read-then-setCrateShownTracks
+    // order inside pickWithSessionVariety (lines 4757, 4762-4771).
+    const matched = matchPlaylistFromPlainText(work.plainText, library, work.resultCount, work.vibePromptText, work.shownTracks);
+    const nextShownTracks = recordShownTracks(matched, work.shownTracks);
     const defaults: Record<number, number> = {};
     matched.forEach((r, i) => {
       if (r.matches.length) defaults[i] = 0;
     });
-    setWork((w) => ({ ...w, results: matched, selected: defaults }));
+    setWork((w) => ({ ...w, results: matched, selected: defaults, shownTracks: nextShownTracks }));
     // Same 100ms delay as source (lines 4929/4975) - lets the results
     // list actually render before measuring where to scroll to.
     setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 100);

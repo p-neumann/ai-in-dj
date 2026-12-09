@@ -68,3 +68,45 @@ test("matchPlaylistFromPlainText: building the same playlist twice can give diff
   }
   assert.ok(picks.size > 1, `expected more than one distinct default pick across 30 runs (real variety), got ${picks.size} - ${JSON.stringify([...picks])}`);
 });
+
+// Step 2b (CLAUDE2.md): source's pickWithSessionVariety (line 4759)
+// excludes anything already shown for this exact source track this
+// session, before picking. Our port never threaded shownTracks through
+// matchPlaylistFromPlainText at all until this step - passing one in
+// had zero effect, so a candidate already "shown" could still be
+// picked again on the very next build.
+test("matchPlaylistFromPlainText: a candidate already recorded as shown is excluded from the next build, when a fresh option exists (step 2b, the actual no-repeat rule)", () => {
+  const lib = [
+    track({ id: 1, displayName: "Artist - Song (Mix A)", artist: "Artist" }),
+    track({ id: 2, displayName: "Artist - Song (Mix B)", artist: "Artist" })
+  ];
+  // Mix A is pre-marked shown via the real srcKey format ("pl:" +
+  // artist|name) - exactly what the screen would have recorded after
+  // an earlier build picked it.
+  const shownTracks = { "pl:Artist|Song": { "Artist - Song (Mix A)": true } };
+  // 30 runs: with the real fix, every single run must land on Mix B
+  // (the one fresh option) - with shuffle active but only one fresh
+  // candidate, there is nothing left to randomize between.
+  for (let i = 0; i < 30; i++) {
+    const results = matchPlaylistFromPlainText("Artist - Song", lib, 1, "", shownTracks);
+    assert.equal(results[0].matches[0].id, 2, "Mix A was already shown - every run must pick Mix B, never Mix A again");
+  }
+});
+
+// Step 2b: the shortfall case, source line 4760 - "if we've exhausted
+// fresh options, fall back to full (shuffled) pool rather than come up
+// short." Decided (Ranjish, 2026-12-09): port his actual choice.
+test("matchPlaylistFromPlainText: when every candidate has already been shown, still returns a full pick (repeats allowed), never fewer than requested", () => {
+  const lib = [
+    track({ id: 1, displayName: "Artist - Song (Mix A)", artist: "Artist" }),
+    track({ id: 2, displayName: "Artist - Song (Mix B)", artist: "Artist" })
+  ];
+  const shownTracks = {
+    "pl:Artist|Song": { "Artist - Song (Mix A)": true, "Artist - Song (Mix B)": true }
+  };
+  for (let i = 0; i < 10; i++) {
+    const results = matchPlaylistFromPlainText("Artist - Song", lib, 1, "", shownTracks);
+    assert.equal(results[0].matches.length, 1, "both candidates already shown - must still return 1 pick, not 0");
+    assert.ok([1, 2].includes(results[0].matches[0].id));
+  }
+});

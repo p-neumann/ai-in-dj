@@ -1,12 +1,10 @@
 // Orchestrates the plain-text Playlist Cheat flow: parse -> find every
 // matching version of each song in the library -> pick N diverse
-// versions per song. Mirrors the source's buildFromPlainText (source
-// lines 4943-4972) minus the double-requestAnimationFrame paint-timing
-// workaround (a browser-freeze fix specific to the artifact sandbox,
-// irrelevant to Electron's renderer) and minus pickWithSessionVariety's
-// cross-build "don't repeat this session" EXCLUSION tracking, still
-// deferred to step 2b (CLAUDE2.md) - this step (2a) only adds the
-// shuffle half of that function.
+// versions per song, excluding anything already shown this session.
+// Mirrors the source's buildFromPlainText (source lines 4943-4972)
+// minus the double-requestAnimationFrame paint-timing workaround (a
+// browser-freeze fix specific to the artifact sandbox, irrelevant to
+// Electron's renderer).
 //
 // Vibe Prompt type-lock (piece 15, 2026-11-12): source combines the
 // DJ's permanent Style Profile with this tab's own Vibe Prompt text
@@ -14,29 +12,24 @@
 // lock out of it - see typeLock.ts's getSavedStyleProfile for why that
 // fold-in reads localStorage directly.
 //
-// Step 2a shuffle (CLAUDE2.md): source's pickWithSessionVariety (lines
-// 4746-4753, 4755-4772) -
-//   "localDiversePick above is a fully deterministic greedy algorithm —
-//   same input candidates always produce the same output, every single
-//   run... that comes entirely from the crateShownTracks session-
-//   history pattern... plus a shuffle before the deterministic sort.
-//   Playlist Cheat never had either piece wired in. This function ports
-//   both: shuffle the candidate pool first (so ties broken by the
-//   stable sort differ every run)..."
-//   var shuffled=shuffleArr(pool.dedupedCandidates.slice());
-//   ...
-//   var picks=usable.length<=n?usable:localDiversePick(usable,n);
-// His own code shuffles UNCONDITIONALLY, even in the "fewer candidates
-// than requested" case (usable, when <=n, is still the shuffled array,
-// never the raw library-filter-order one) - ported the same way below;
-// the "library-filter order" comment this replaced described what
-// happened by default before any shuffle existed, not a deliberate
-// choice to skip shuffling when nothing needs picking between.
+// Step 2a (shuffle) + step 2b (exclusion), CLAUDE2.md - both halves of
+// source's pickWithSessionVariety (lines 4746-4772, quoted in full in
+// pickWithSessionVariety.ts's own header). Shuffle happens here, before
+// handing candidates to pickWithSessionVariety, matching his own
+// `shuffled=shuffleArr(pool.dedupedCandidates.slice())` - the exclusion/
+// shortfall/recording logic lives in pickWithSessionVariety.ts.
+//
+// shownTracks is read-only here (filtering what NOT to pick); this
+// function does not update it - that's the caller's job
+// (recordShownTracks below), kept separate per Ranjish's "don't bundle
+// the state lift, the shuffle, and the no-repeat rule into one change"
+// instruction - reading and writing shownTracks are two different
+// pieces of logic even though they ship in the same step (2b).
 
 import { parsePlainText } from "./parsePlainText.ts";
 import { buildCandidatePools } from "./buildCandidatePools.ts";
-import { localDiversePick } from "./localDiversePick.ts";
 import { shuffleArr } from "./shuffleArr.ts";
+import { pickWithSessionVariety, recordShown, srcKeyFor, type ShownTracksMap, type ShownSet } from "./pickWithSessionVariety.ts";
 import { detectStyleTypeLock, getSavedStyleProfile } from "./typeLock.ts";
 
 export interface MatchedResult {
@@ -45,13 +38,35 @@ export interface MatchedResult {
   matches: CcdjLibraryRow[];
 }
 
-export function matchPlaylistFromPlainText(text: string, library: CcdjLibraryRow[], resultCount: number, vibePromptText = ""): MatchedResult[] {
+export function matchPlaylistFromPlainText(
+  text: string,
+  library: CcdjLibraryRow[],
+  resultCount: number,
+  vibePromptText = "",
+  shownTracks: ShownTracksMap = {}
+): MatchedResult[] {
   const sourceTracks = parsePlainText(text);
   const typeLock = detectStyleTypeLock(`${getSavedStyleProfile()} ${vibePromptText}`);
   const pools = buildCandidatePools(sourceTracks, library, typeLock);
   return pools.map((p) => {
     const shuffled = shuffleArr(p.dedupedCandidates);
-    const picks = shuffled.length <= resultCount ? shuffled : localDiversePick(shuffled, resultCount);
+    const shownSet: ShownSet = shownTracks[srcKeyFor(p.spotifyTrack.artist, p.spotifyTrack.name)] || {};
+    const { picks } = pickWithSessionVariety(shuffled, resultCount, shownSet);
     return { sourceArtist: p.spotifyTrack.artist, sourceName: p.spotifyTrack.name, matches: picks };
   });
+}
+
+// The write half: the screen calls this AFTER matchPlaylistFromPlainText
+// to record what was just shown, then saves the result into
+// PlaylistCheatWork.shownTracks. Kept as its own function (not folded
+// into matchPlaylistFromPlainText's return value) so the read and write
+// sides of this session-variety mechanism stay two separately-testable
+// pieces of logic, same reasoning as the module header above.
+export function recordShownTracks(results: MatchedResult[], shownTracks: ShownTracksMap): ShownTracksMap {
+  let next = shownTracks;
+  for (const r of results) {
+    const key = srcKeyFor(r.sourceArtist, r.sourceName);
+    next = { ...next, [key]: recordShown(r.matches, next[key] || {}) };
+  }
+  return next;
 }
