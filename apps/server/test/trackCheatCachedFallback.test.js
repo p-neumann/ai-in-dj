@@ -99,16 +99,85 @@ test("cached fallback: still returns the cached batch untouched when playCountMo
   assert.equal(result.results.length, 2, "mix mode has no filter to apply - both cached tracks should still come through");
 });
 
-// Found while building this test, not fixed here (out of item 3's
-// scope): a real first-call-succeeds-then-fails-later sequence for the
-// IDENTICAL seedTrackId/vibe/energy will, in practice, often return an
-// EMPTY cached fallback - not because anything is broken, but because
-// R12 already added every one of those tracks to session.shownTrackIds
-// the moment the first call succeeded, and the cache-fallback's own
-// `!excludedSet.has(r.name)` check (added for this port, not present in
-// Mike's source) then excludes all of them. Mike's own cache fallback
-// has no such exclusion check at all - he just shows the stale batch
-// unconditionally. Worth a question for Mike/Ranjish later: is an
-// empty-looking "stale fallback" (because everything in it was already
-// shown) distinguishable enough from a genuine empty-pool failure, or
-// does the DJ need to be told why it came back empty?
+// R13, option 2 (CLAUDE2.md, 2026-12-10, Ranjish's call, told to Mike
+// not asked): found while building the test above - a real first-call-
+// succeeds-then-fails-later sequence for the IDENTICAL seedTrackId/
+// vibe/energy returned an EMPTY cached fallback every time in practice.
+// Not a bug in isolation - R12 adds every returned track to
+// session.shownTrackIds the instant a call succeeds, and the cache-
+// fallback's own exclusion re-check (added for this port, CLAUDE.md
+// 4.7, not present in Mike's source) then excluded all of them on the
+// very next identical-key call. The ONLY way the success path could
+// ever fire was an accident of the unrelated 20-cap on shownNamesCapped
+// (~11-20 OTHER tracks shown in between, aging the original batch out
+// of the window) - unreachable for the one scenario this mechanism
+// exists for: an immediate retry right after a failure. Confirmed live
+// (Wi-Fi test, Ranjish, 2026-12-10): exhausted banner fired correctly,
+// but Mike's main "showing cached results" banner never did.
+//
+// R12 exists to stop the app being repetitive while it's WORKING - it
+// was never meant to stop the cache replaying the exact batch a
+// successful fetch just produced. Mike's own banner is what makes that
+// acceptable (the DJ is told plainly it isn't fresh), and he's already
+// made this exact trade himself in pickWithSessionVariety: "rather
+// than come up short." So the cache-fallback path now checks ONLY
+// downvoted names (uncapped, explicit "never again") and library
+// membership - NOT shownNamesCapped, NOT the client-supplied `exclude`
+// param (the same "shown tracks" category, confirmed unused by the
+// real desktop client anyway). Nothing on the live/success path
+// changes - allEx still gates every real recommend call exactly as
+// before.
+test("cached fallback: a track merely SHOWN this session (not downvoted) still survives the fallback - R12's repeat-protection is for live recommending, not cache replay", async () => {
+  const app = buildApp({ devTokens: [DEV_TOKEN], provider: alwaysFailsProvider });
+  const session = await createSession(app);
+  const lib = library();
+
+  await sendEventOk(app, session.sessionId, { type: "seedDropped", trackId: "seed", origin: "external", clientSeq: 1 });
+
+  const liveSession = getSession(session.sessionId);
+  liveSession.cache.set("seed|v0|e0", [
+    { trackId: "familiar", name: "Pop Star - Big Hit", bpm: 121, key: "8A", camp: null, lane: null, crossoverGenre: null },
+    { trackId: "fresh", name: "Deep Cut Artist - Rare Gem", bpm: 119, key: "8A", camp: null, lane: null, crossoverGenre: null }
+  ]);
+  // Exactly what a real successful fetch does the instant it commits
+  // (trackCheat.js: `results.forEach((r) => session.shownTrackIds.add(r.trackId))`) -
+  // simulated directly here, same as the cache itself, to isolate the
+  // fallback's own filtering from needing a real prior HTTP round trip.
+  liveSession.shownTrackIds.add("familiar");
+  liveSession.shownTrackIds.add("fresh");
+
+  const result = await recommendOk(app, {
+    library: lib, seedTrackId: "seed", vibe: 0, energy: 0, playCountMode: "mix",
+    sessionId: session.sessionId, clientSeq: 2
+  });
+
+  assert.equal(result.cached, true, "a batch that's only been SHOWN, never downvoted, must still produce a usable cache fallback");
+  assert.equal(result.results.length, 2);
+});
+
+test("cached fallback: a downvoted track is still excluded, even with the shown-tracks check dropped", async () => {
+  const app = buildApp({ devTokens: [DEV_TOKEN], provider: alwaysFailsProvider });
+  const session = await createSession(app);
+  const lib = library();
+
+  await sendEventOk(app, session.sessionId, { type: "seedDropped", trackId: "seed", origin: "external", clientSeq: 1 });
+
+  const liveSession = getSession(session.sessionId);
+  liveSession.cache.set("seed|v0|e0", [
+    { trackId: "familiar", name: "Pop Star - Big Hit", bpm: 121, key: "8A", camp: null, lane: null, crossoverGenre: null },
+    { trackId: "fresh", name: "Deep Cut Artist - Rare Gem", bpm: 119, key: "8A", camp: null, lane: null, crossoverGenre: null }
+  ]);
+
+  // A real downvote event, through the real session-event API - must
+  // still exclude "familiar" from the fallback.
+  await sendEventOk(app, session.sessionId, { type: "vote", trackId: "familiar", value: "down", clientSeq: 2 });
+
+  const result = await recommendOk(app, {
+    library: lib, seedTrackId: "seed", vibe: 0, energy: 0, playCountMode: "mix",
+    sessionId: session.sessionId, clientSeq: 3
+  });
+
+  assert.equal(result.cached, true);
+  assert.ok(!result.results.some((r) => r.trackId === "familiar"), "a downvoted track must never reappear via the cache fallback");
+  assert.ok(result.results.some((r) => r.trackId === "fresh"));
+});

@@ -14,6 +14,13 @@
 // exclusion re-check just to have something to show (that was option
 // B, explicitly rejected: "a no-repeat promise that quietly breaks on
 // failure is worse than no promise").
+//
+// Updated 2026-12-10 (R13 option 2): the cache-fallback filter no
+// longer checks shownNamesCapped/the client-supplied `exclude` param
+// (see trackCheatCachedFallback.test.js for why) - only downvoted
+// names and library membership still gate it. This test now forces
+// exhaustion via a real downvote on BOTH cached tracks, not `exclude`,
+// since `exclude` no longer has any effect on this path at all.
 
 import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
@@ -53,12 +60,14 @@ test("cached fallback: a cache entry that exists but is fully excluded must NOT 
     { trackId: "fresh", name: "Deep Cut Artist - Rare Gem", bpm: 119, key: "8A", camp: null, lane: null, crossoverGenre: null }
   ]);
 
-  // Both cached tracks excluded by NAME - the cache entry exists and is
-  // non-empty, but nothing in it survives the current exclusion set.
+  // Both cached tracks downvoted for real - the cache entry exists and
+  // is non-empty, but nothing in it survives the current exclusion set.
+  await sendEventOk(app, session.sessionId, { type: "vote", trackId: "familiar", value: "down", clientSeq: 2 });
+  await sendEventOk(app, session.sessionId, { type: "vote", trackId: "fresh", value: "down", clientSeq: 3 });
+
   const res = await recommend(app, {
     library: lib, seedTrackId: "seed", vibe: 0, energy: 0, playCountMode: "mix",
-    exclude: ["Pop Star - Big Hit", "Deep Cut Artist - Rare Gem"],
-    sessionId: session.sessionId, clientSeq: 2
+    sessionId: session.sessionId, clientSeq: 4
   });
 
   assert.notEqual(res.statusCode, 200, "must not report success - the cache had nothing usable after filtering");

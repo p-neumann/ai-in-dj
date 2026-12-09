@@ -425,17 +425,35 @@ export async function recommendTrackCheat(request, provider) {
     const cachedFallback = session ? session.cache.get(seedTrackId + "|v" + currentVibe + "|e" + energy) : null;
     if (cachedFallback && cachedFallback.length) {
       const libraryIds = new Set(library.map((t) => t.id));
-      const excludedSet = new Set(allEx);
-      const filtered = cachedFallback.filter((r) => libraryIds.has(r.trackId) && !excludedSet.has(r.name));
-      // CLAUDE2.md (2026-12-10, A+C): a non-empty cache entry can still
-      // have EVERYTHING filtered out by current exclusions/library
-      // membership - checking cachedFallback.length (the PRE-filter
-      // count) above is not enough to promise a usable batch. A
-      // misleading cached:true with an empty batch is worse than an
-      // honest error (option B - dropping the exclusion re-check so
-      // something always comes back - was explicitly rejected: it
-      // would let an already-excluded track reappear, breaking R12's
-      // own "never show that again this gig" promise on every failure).
+      // CLAUDE2.md (2026-12-10, R13 option 2, Ranjish's call, told to
+      // Mike not asked): deliberately NOT reusing `allEx` here. Every
+      // successful fetch adds its own results to session.shownTrackIds
+      // the instant it commits, so a cache-fallback filter that also
+      // checks shownNamesCapped guaranteed its own source batch was
+      // already excluded by the time any failure could ever consult it
+      // - the ONLY scenario this mechanism exists for (an immediate
+      // retry of the identical seed right after a failure) always hit
+      // CACHED_FALLBACK_EXHAUSTED, never Mike's real "showing cached
+      // results" banner (confirmed live, Wi-Fi test, 2026-12-10).
+      // R12's "don't repeat this session" exists to stop the app being
+      // repetitive while it's WORKING, not to stop the cache from
+      // replaying the exact batch a successful fetch just produced -
+      // Mike's banner is what makes that acceptable (the DJ is told
+      // plainly it isn't fresh), and he's already made this exact
+      // trade himself in pickWithSessionVariety ("rather than come up
+      // short"). Downvoted names stay uncapped and still excluded - an
+      // explicit "never again" still holds on the fallback path; only
+      // shownNamesCapped and the client-supplied `exclude` (the same
+      // "shown tracks" category, confirmed unused by the real desktop
+      // client) are dropped, and only for this path - the live/success
+      // path's allEx is untouched.
+      const downvotedNames = new Set(session ? namesFor(session.downvotedTrackIds) : []);
+      const filtered = cachedFallback.filter((r) => libraryIds.has(r.trackId) && !downvotedNames.has(r.name));
+      // A non-empty cache entry can still have EVERYTHING filtered out
+      // (a downvoted batch, or nothing left in the current library) -
+      // checking cachedFallback.length (the PRE-filter count) above is
+      // not enough to promise a usable batch. A misleading cached:true
+      // with an empty batch is worse than an honest error.
       if (filtered.length === 0) {
         throw new ProviderError(
           "⚠ Live fetch failed, and everything cached for this seed has already shown up tonight - try a different seed or vibe.",
