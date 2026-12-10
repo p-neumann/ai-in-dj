@@ -1,0 +1,1424 @@
+{
+  "label": "before",
+  "librarySource": "Crates.csv (repo root, 38,486-row sample library)",
+  "libraryRowCount": 38486,
+  "settings": {
+    "vibe": 0,
+    "energy": 0,
+    "playCountMode": "mix"
+  },
+  "sessionId": null,
+  "note": "Stateless calls (no sessionId) - no chain/exclusion/cache state shared across seeds, so each seed's result depends only on the seed itself and the fixed settings above. This script's provider drops the pipeline's own 45s abort signal (see header comment) - not a change to the app's real timeout.",
+  "seeds": [
+    {
+      "requested": {
+        "title": "No Diggity (Smassh Epic Acap Intro) (Dirty)",
+        "artist": "Blackstreet Ft  Dr Dre And Queen Pen"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:33:32.670Z",
+      "seed": {
+        "id": 4753,
+        "title": "No Diggity (Smassh Epic Acap Intro) (Dirty)",
+        "artist": "Blackstreet Ft  Dr Dre And Queen Pen",
+        "bpm": "89",
+        "key": "7M",
+        "genre": "R&B",
+        "playcount": "13"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 4196,
+            "name": "Keith Murray & Tyrese - Nobody Do It Better (12inch)",
+            "bpm": 92.77,
+            "key": "7M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 20262,
+            "name": "Chris Brown & Kevin McCall - Strip (CDJ Hype Ladies Intro)",
+            "bpm": 95.01,
+            "key": "7M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 4986,
+            "name": "Shai - If I Ever Fall In Love (Crooklyn Serafin Turnt Up Bootleg)",
+            "bpm": 82,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 6225,
+            "name": "Christina Milian & Fabolous - Dip It Low (Full Phat Remix)",
+            "bpm": 84.52,
+            "key": "",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1282,
+            "name": "(128-086) Drake - Started From The Bottom (Crooklyn Dexterous Hype Transition)",
+            "bpm": 86.93,
+            "key": "1M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1297,
+            "name": "(128-090) Migos - Fight Night (DJ Xcentric Transition)",
+            "bpm": 90,
+            "key": "5M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 2784,
+            "name": "Culture Club - Karma Chameleon (Crooklyn ReFix)",
+            "bpm": 90,
+            "key": "11D",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 20363,
+            "name": "Cupid - Do My Ladies Run This Party (12inch)",
+            "bpm": 91.98,
+            "key": "4M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 20523,
+            "name": "Dream & Pusha T - Dope Chick (BlastVids Extended)",
+            "bpm": 95,
+            "key": "12M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 4189,
+            "name": "Joe - If I Was Your Man (12inch)",
+            "bpm": 95.01,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 80198
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 80198,
+            "inputTokens": 6092,
+            "outputTokens": 9555,
+            "thinkingTokens": 8302,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=4110 genreOnly=0 eraOnly=0 other=34335 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=80198 inputTokens=6092 outputTokens=9555 thinkingTokens=8302 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "This Is What You Came For (Davey B Transition) (Clean)",
+        "artist": "Calvin Harris Ft Rihanna"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:35:24.895Z",
+      "seed": {
+        "id": 354,
+        "title": "This Is What You Came For (Davey B Transition) (Clean)",
+        "artist": "Calvin Harris Ft Rihanna",
+        "bpm": "124.03",
+        "key": "1M",
+        "genre": "Transition",
+        "playcount": "1"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 1837,
+            "name": "(118-126) Estelle & Kanye West - American Boy (CDJ Supreme Crazy Horn Transition)",
+            "bpm": 123.97,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1759,
+            "name": "(079-128) Lizzo - Truth Hurts (CDJ CID Transition) - Dirty",
+            "bpm": 127.7,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 783,
+            "name": "(100-128) Dillon Francis & DJ Snake - Get Low (Transition)",
+            "bpm": 128,
+            "key": "12M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 633,
+            "name": "(098-128) Bruno Mars vs Kid Cudi - Young Wild & Free Pursuit Of Happiness (Crooklyn Transition)",
+            "bpm": 128.07,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1838,
+            "name": "(100-130) Major Lazer & Beam & Lil Jon - Rave De Favela (CDJ Supreme Tribal Transition)",
+            "bpm": 130.01,
+            "key": "1M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1889,
+            "name": "(100-120) Post Malone - Wrapped Around Your Finger (CDJ Transition)",
+            "bpm": 120,
+            "key": "3D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1817,
+            "name": "(100-122) Saint Jhn & J Balvin - Roses (Latino Gang Transition) - Dirty",
+            "bpm": 122,
+            "key": "9M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1826,
+            "name": "(100-123) Joel Corry - Head & Heart (CDJ PeteDown Transition)",
+            "bpm": 123,
+            "key": "9D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 756,
+            "name": "(100-126) Major Lazer & DJ Snake & MØ - Lean On (AK House Transition)",
+            "bpm": 126,
+            "key": "11M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 781,
+            "name": "(100-128) David Guetta & Nicki Minaj - Turn Me On (Diggz & Company Transition)",
+            "bpm": 127.94,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 112153
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 112153,
+            "inputTokens": 6980,
+            "outputTokens": 12151,
+            "thinkingTokens": 10823,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=521 genreOnly=0 eraOnly=0 other=37950 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=112153 inputTokens=6980 outputTokens=12151 thinkingTokens=10823 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "Mia (120 - 97 CK Transition) (Clean)",
+        "artist": "Bad Bunny Feat. Drake"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:36:41.058Z",
+      "seed": {
+        "id": 1733,
+        "title": "Mia (120 - 97 CK Transition) (Clean)",
+        "artist": "Bad Bunny Feat. Drake",
+        "bpm": "96.8",
+        "key": "4M",
+        "genre": "Latin",
+        "playcount": "11"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 33861,
+            "name": "Olu Maintain - NAWTi",
+            "bpm": 90,
+            "key": "7M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 33937,
+            "name": "Sharp - Werk It",
+            "bpm": 92,
+            "key": "1M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 31669,
+            "name": "Liam Payne & J Balvin - Familiar (Extended)",
+            "bpm": 93,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 581,
+            "name": "(095-130) Fiuger vs Vicente Fernandez - Mexico Anthem (CDJ Transition)",
+            "bpm": 94.41,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 4773,
+            "name": "Lumidee - Never Leave (CDJ Ladies Slam Intro)",
+            "bpm": 100,
+            "key": "9M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 37060,
+            "name": "Daddy Yankee - Gasolina (CDJ Tuner S Trap Reboot)",
+            "bpm": 100,
+            "key": "9M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 33765,
+            "name": "Jaka - Frontline",
+            "bpm": 100.69,
+            "key": "6M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 38481,
+            "name": "Mr Eazi & Major Lazer & Nicky Minaj & K4mo - Oh My Gawd (Saber & Fraze Remix)",
+            "bpm": 102.02,
+            "key": "10M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 28100,
+            "name": "Nore - Oye Mi Canto (RapMaRz Sol Moombahton Remix)",
+            "bpm": 103,
+            "key": "8M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1905,
+            "name": "(082-103) Jay-Z - Dirt Off Your Shoulders (CDJ OG To Richastic Remix Transition) - Dirty",
+            "bpm": 103,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 76057
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 76057,
+            "inputTokens": 5539,
+            "outputTokens": 9026,
+            "thinkingTokens": 7815,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=3007 genreOnly=0 eraOnly=0 other=35463 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=76057 inputTokens=5539 outputTokens=9026 thinkingTokens=7815 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "Blank Space (PeteDown Transition 75 To 96) (Extend) (DJDX) (Clean)",
+        "artist": "Taylor Swift"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:37:18.142Z",
+      "seed": {
+        "id": 402,
+        "title": "Blank Space (PeteDown Transition 75 To 96) (Extend) (DJDX) (Clean)",
+        "artist": "Taylor Swift",
+        "bpm": "96",
+        "key": "12D",
+        "genre": "Pop",
+        "playcount": "0"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 34600,
+            "name": "Fifth Harmony & Gucci Mane - Down (Reggaeton ReFix)",
+            "bpm": 100,
+            "key": "12M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 27023,
+            "name": "Bruno Mars - Count On Me",
+            "bpm": 89,
+            "key": "",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 31815,
+            "name": "Justin Bieber & Quavo - Intentions (Club Killers ReDrum)",
+            "bpm": 90,
+            "key": "4D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 36824,
+            "name": "Katy Perry - Roar (Crooklyn Brillz Trap Remix)",
+            "bpm": 92.01,
+            "key": "10D",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1325,
+            "name": "(128-095) Chainsmokers & Halsey - Closer (Dexterous Lyrical Video Transition)",
+            "bpm": 94.98,
+            "key": "10D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 9139,
+            "name": "Weeknd & Daft Punk - Starboy (Danny Diggz Remix)",
+            "bpm": 97,
+            "key": "1M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 32557,
+            "name": "Usher - Good Kisser (Feature Presentation Remix)",
+            "bpm": 97.5,
+            "key": "11M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 27491,
+            "name": "Madonna - La Isla Bonita (Live vs Studio Moombahton ReDrum)",
+            "bpm": 100,
+            "key": "6M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 19756,
+            "name": "ASAP Ferg vs Panjabi MC - Plain Jane (CDJ Beware Of The Boys Blend)",
+            "bpm": 100,
+            "key": "7M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 34192,
+            "name": "Ne-Yo - So Sick (Live vs Studio Dancehall ReDrum)",
+            "bpm": 100,
+            "key": "7M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 37021
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 37021,
+            "inputTokens": 5999,
+            "outputTokens": 4868,
+            "thinkingTokens": 3552,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=3767 genreOnly=0 eraOnly=0 other=34705 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=37021 inputTokens=5999 outputTokens=4868 thinkingTokens=3552 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "Guns N Roses - Sweet Child O Mine(Dj 4B Bmore)",
+        "artist": ""
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:38:27.186Z",
+      "seed": {
+        "id": 10344,
+        "title": "Guns N Roses - Sweet Child O Mine(Dj 4B Bmore)",
+        "artist": "",
+        "bpm": "127.64",
+        "key": "8D",
+        "genre": "",
+        "playcount": "1"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 3762,
+            "name": "Rod Stewart - Do Ya Think I'm Sexy (CDJ Discotech Remix)",
+            "bpm": 120.99,
+            "key": "12M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 735,
+            "name": "(100-124) Rage Against The Machine - Killing In The Name Of (CDJ Rock-It Scientists Bmore Transition)",
+            "bpm": 123.83,
+            "key": "7M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3926,
+            "name": "Phil Collins - In The Air Tonight (CDJ Grynn Deep House Remix)",
+            "bpm": 125,
+            "key": "12M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3735,
+            "name": "Prince - When Doves Cry (Crooklyn Chapelle Show Stutter Remix)",
+            "bpm": 126.57,
+            "key": "2M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3702,
+            "name": "Outfield - Lose Your Love (CDJ Bmore Remix)",
+            "bpm": 128,
+            "key": "5M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 5696,
+            "name": "Montell Jordan - This Is How We Do It (CDJ Kastra Bombshell Bootleg)",
+            "bpm": 128,
+            "key": "9M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3652,
+            "name": "Michael Jackson - Bad (Crooklyn Buddha Afrojack Remix)",
+            "bpm": 128,
+            "key": "7M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 14196,
+            "name": "Fatboy Slim - Ya Mama Push The Tempo (Moguai Remix)",
+            "bpm": 129.11,
+            "key": "2M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1642,
+            "name": "(130-103) Digital Underground - Humpty Dance (Crooklyn Transition)",
+            "bpm": 129.59,
+            "key": "7M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3754,
+            "name": "Rick Springfield - Jessie's Girl (CDJ)",
+            "bpm": 129.95,
+            "key": "3M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 68924
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 68924,
+            "inputTokens": 5668,
+            "outputTokens": 8490,
+            "thinkingTokens": 7218,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=0 genreOnly=0 eraOnly=0 other=38470 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=68924 inputTokens=5668 outputTokens=8490 thinkingTokens=7218 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "I Cant Help Falling In Love With You (Marc Eazy Redrum) (Clean)",
+        "artist": "UB40"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:40:01.297Z",
+      "seed": {
+        "id": 3420,
+        "title": "I Cant Help Falling In Love With You (Marc Eazy Redrum) (Clean)",
+        "artist": "UB40",
+        "bpm": "86.01",
+        "key": "5M",
+        "genre": "Reggae",
+        "playcount": "0"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 31719,
+            "name": "Bazzi - Mine (Full Tilt Remix)",
+            "bpm": 80,
+            "key": "5D",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 37362,
+            "name": "Kap G - Girlfriend (CDJ Diskord Tropical Trap Quick Hitter)",
+            "bpm": 85.01,
+            "key": "5M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 27215,
+            "name": "Banda MS - El Mechon (CDJ Extended)",
+            "bpm": 80,
+            "key": "8M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 37283,
+            "name": "Yellow Claw & Yade Lauren - Love & War (CDJ Dolf Trap Remix)",
+            "bpm": 80,
+            "key": "9M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 37285,
+            "name": "Zayn & Taylor Swift - I Dont Wanna Live Forever (CDJ Deficio Trap Remix)",
+            "bpm": 85,
+            "key": "1M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 35035,
+            "name": "Twenty One Pilots - Stressed Out (Funkymix)",
+            "bpm": 85.01,
+            "key": "1M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 30986,
+            "name": "MKTO - Bad Girls",
+            "bpm": 88,
+            "key": "9M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 35464,
+            "name": "Red Hot Chili Peppers - Scar Tissue",
+            "bpm": 89.31,
+            "key": "12M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 31282,
+            "name": "Samantha J - Tight Skirt (Extended)",
+            "bpm": 92,
+            "key": "12M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 34091,
+            "name": "I Octane - Your Eyes",
+            "bpm": 92,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 94034
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 94034,
+            "inputTokens": 5739,
+            "outputTokens": 10557,
+            "thinkingTokens": 9287,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=3884 genreOnly=0 eraOnly=0 other=34601 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=94034 inputTokens=5739 outputTokens=10557 thinkingTokens=9287 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "Cruise (Remix) (Extend) (John Cha) (Clean)",
+        "artist": "Florida Georgia Line ft Nelly"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:40:53.869Z",
+      "seed": {
+        "id": 16151,
+        "title": "Cruise (Remix) (Extend) (John Cha) (Clean)",
+        "artist": "Florida Georgia Line ft Nelly",
+        "bpm": "74.5",
+        "key": "10M",
+        "genre": "Country",
+        "playcount": "3"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 29809,
+            "name": "Beyonce - 7-11 (Extended)",
+            "bpm": 68,
+            "key": "1M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 9740,
+            "name": "Ed Sheeran - Shivers (Extended)",
+            "bpm": 70.5,
+            "key": "2M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 26669,
+            "name": "Jamie Scott - My Hurricane (Acoustic)",
+            "bpm": 73.28,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 26850,
+            "name": "Cold War Kids & Bishop Briggs cover Rihanna - Love On The Brain",
+            "bpm": 73.54,
+            "key": "5D",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 26903,
+            "name": "Michael Buble - When I Fall In Love",
+            "bpm": 75.6,
+            "key": "1M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 16418,
+            "name": "Cole Swindell - I Hope You Get Lonely Tonight (ReDrum)",
+            "bpm": 75.99,
+            "key": "11D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 26656,
+            "name": "Jennifer Nettles - Me Without You (Lyrical Video)",
+            "bpm": 77.9,
+            "key": "1D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 16475,
+            "name": "Chase Bryant - Take It On Back",
+            "bpm": 79,
+            "key": "1M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 10685,
+            "name": "Jimmy Fallon & Terry Crews - Ebony & Ivory (Live Shirtless ReDrum)",
+            "bpm": 80.66,
+            "key": "6M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 31278,
+            "name": "Sam Smith & ASAP Rocky - Im Not The Only One (CDJ Unofficial Single)",
+            "bpm": 82.02,
+            "key": "12D",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 52489
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 52489,
+            "inputTokens": 5245,
+            "outputTokens": 5904,
+            "thinkingTokens": 4745,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=1748 genreOnly=0 eraOnly=0 other=36733 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=52489 inputTokens=5245 outputTokens=5904 thinkingTokens=4745 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "Ignition Fiesta (The Goodfellas Segway 67-93) (Clean)",
+        "artist": "R Kelly x Jay Z"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:42:19.220Z",
+      "seed": {
+        "id": 333,
+        "title": "Ignition Fiesta (The Goodfellas Segway 67-93) (Clean)",
+        "artist": "R Kelly x Jay Z",
+        "bpm": "93.21",
+        "key": "8M",
+        "genre": "House",
+        "playcount": "2"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 12758,
+            "name": "Sesa - Bring The Noise (Extended)",
+            "bpm": 96,
+            "key": "9M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3681,
+            "name": "Michael Jackson vs David Guetta & Sam Martin - Dangerous (DJ Kue Very Dangerous Remix)",
+            "bpm": 92,
+            "key": "2M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 9199,
+            "name": "Kygo & Selena Gomez - It Ain't Me (CDJ Deville Club Rework)",
+            "bpm": 100,
+            "key": "1M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 3,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 85288
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 85288,
+            "inputTokens": 6067,
+            "outputTokens": 9668,
+            "thinkingTokens": 8332,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=6814 genreOnly=0 eraOnly=0 other=31671 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=85288 inputTokens=6067 outputTokens=9668 thinkingTokens=8332 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "As Your Friend (Trans 70-128) | 2HOT VID EDIT",
+        "artist": "Afrojack ft. Chris Brown | Spindiana Jones Trapsition"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:43:27.413Z",
+      "seed": {
+        "id": 361,
+        "title": "As Your Friend (Trans 70-128) | 2HOT VID EDIT",
+        "artist": "Afrojack ft. Chris Brown | Spindiana Jones Trapsition",
+        "bpm": "127.65",
+        "key": "6M",
+        "genre": "Trap",
+        "playcount": "0"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 22310,
+            "name": "Big Sean - I Don't Fuck With You IDFWU (Phlipz Uptempo Remix)",
+            "bpm": 120,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 25148,
+            "name": "Looni - Right Now (CDJ Unofficial Lyrical Video) - Dirty",
+            "bpm": 123,
+            "key": "7M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 22414,
+            "name": "Lil Wayne & Charlie Puth - Nothing But Trouble [Xtendz]",
+            "bpm": 126,
+            "key": "5M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 8397,
+            "name": "Selena Gomez & Gucci Mane - Fetish (CDJ Galantis Tropical Trap Remix) - Dirty",
+            "bpm": 125,
+            "key": "1M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 8941,
+            "name": "Lunch Money Lewis - Bills (Extended)",
+            "bpm": 126,
+            "key": "9M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 23823,
+            "name": "Jay-Z & Rick Ross - Fuck With Me You Know I Got It (Crooklyn Unofficial Extended) - Clean",
+            "bpm": 128,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 2002,
+            "name": "(087-128) James Hype vs Luniz - 7 Seconds I Got 5 On It (KidCutUp Transition)",
+            "bpm": 128,
+            "key": "8M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 2059,
+            "name": "(105-132) Jay-Z vs Jay Sean - Its About To Go Down (Transition)",
+            "bpm": 132,
+            "key": "2M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 23028,
+            "name": "Post Malone - Saint-Tropez [Xtendz] - Dirty",
+            "bpm": 132,
+            "key": "12M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 22394,
+            "name": "Dram - Cha Cha [Xtendz]",
+            "bpm": 135,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 68102
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 68102,
+            "inputTokens": 6225,
+            "outputTokens": 8103,
+            "thinkingTokens": 6825,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=3608 genreOnly=0 eraOnly=0 other=34867 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=68102 inputTokens=6225 outputTokens=8103 thinkingTokens=6825 stopReason=end_turn retried=false (real)"
+      ]
+    },
+    {
+      "requested": {
+        "title": "0 to 100 (70-90 Transition) (Dirty)",
+        "artist": "Drake"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-10T01:44:37.592Z",
+      "seed": {
+        "id": 340,
+        "title": "0 to 100 (70-90 Transition) (Dirty)",
+        "artist": "Drake",
+        "bpm": "89.98",
+        "key": "2M",
+        "genre": "Trans & Tools",
+        "playcount": "0"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 16982,
+            "name": "Scratch Samples - Scratch Trackz 1",
+            "bpm": 95.18,
+            "key": "2M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3362,
+            "name": "A-Ha - Take On Me (CDJ Epic Scratch Intro Synth Outro)",
+            "bpm": 84.6,
+            "key": "4D",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 18261,
+            "name": "Little Boy Blues vs Jay-Z - Seed Of Love Public Service Announcement (Crooklyn OG to Sample Segue)",
+            "bpm": 89,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 10633,
+            "name": "Snoop Dogg & DeStorm & Andy Milonakis - Pocket Like Its Hot (Crooklyn TV Intro)",
+            "bpm": 92.68,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 4899,
+            "name": "Jodeci - Get On Up (CDJ ReDrum)",
+            "bpm": 93,
+            "key": "6M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 28596,
+            "name": "Onyx - Throw Ya Gunz (Extended)",
+            "bpm": 94.01,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 16960,
+            "name": "Scratch Samples - Even More Scratch",
+            "bpm": 94.12,
+            "key": "6M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 5156,
+            "name": "Dr. Dre & Snoop Dogg - The Next Episode (CDJ Scratch Party Break)",
+            "bpm": 95.01,
+            "key": "7M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 18205,
+            "name": "Lil Jon & East Side Boyz & Ludacris - Bia Bia (BlastVids Party Break)",
+            "bpm": 95.85,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 6320,
+            "name": "Ja Rule & Ashanti - Always On Time (CDJ Extended)",
+            "bpm": 96.66,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 70117
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 70117,
+            "inputTokens": 5760,
+            "outputTokens": 8529,
+            "thinkingTokens": 7177,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=32 genreOnly=0 eraOnly=0 other=38443 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=70117 inputTokens=5760 outputTokens=8529 thinkingTokens=7177 stopReason=end_turn retried=false (real)"
+      ]
+    }
+  ],
+  "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+  "lastRunAt": "2026-12-10T01:32:12.395Z",
+  "capturedAt": "2026-12-10T00:19:49.743Z"
+}
