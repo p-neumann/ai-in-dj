@@ -196,12 +196,41 @@ export function inferArtistEra(trackName) {
   return 0;
 }
 
+// Real bug found auditing this against the full library, 2026-12-10
+// (apps/server/manual-test/auditArtistMap.mjs): a bare
+// haystack.indexOf(needle) has no word-boundary check, so a short key
+// can match as a fragment of an unrelated word - "eve" inside "steve r
+// vid edit", "chic" inside "chicago", "joe" inside "billy joel". 417
+// keys x 17,924 real artist strings: 38 keys, 649 false-positive
+// pairs, "eve" alone responsible for 274. Requires a non-letter/digit
+// character (or the start/end of the string) on both sides of the
+// match - a real collaborator credit like "Blackstreet Ft Dr Dre" still
+// matches "blackstreet" correctly, since the key there is followed by
+// a space, not another letter.
+function isLetterOrDigit(ch) {
+  return ch !== undefined && /[a-z0-9]/.test(ch);
+}
+function hasWordBoundaryMatch(haystack, needle) {
+  var idx = haystack.indexOf(needle);
+  if (idx === -1) return false;
+  var before = idx > 0 ? haystack[idx - 1] : undefined;
+  var after = idx + needle.length < haystack.length ? haystack[idx + needle.length] : undefined;
+  return !isLetterOrDigit(before) && !isLetterOrDigit(after);
+}
+
 export function inferGenreLocal(trackName) {
   var at = getArtistTitle(trackName);
   var artist = (at.artist || trackName).toLowerCase().trim();
   if (ARTIST_GENRE_MAP[artist]) return ARTIST_GENRE_MAP[artist];
   for (var key in ARTIST_GENRE_MAP) {
-    if (artist.indexOf(key) !== -1 || key.indexOf(artist) !== -1) return ARTIST_GENRE_MAP[key];
+    // Forward direction (key found inside the real artist string): now
+    // requires a real word boundary. Reverse direction (the real
+    // artist string found inside a key) is UNCHANGED on purpose - see
+    // this function's own commit message for why a length-ratio fix
+    // was checked and rejected for that direction (it breaks a real
+    // match: "chainsmoker" against "the chainsmokers" is only a 0.688
+    // length ratio).
+    if (hasWordBoundaryMatch(artist, key) || key.indexOf(artist) !== -1) return ARTIST_GENRE_MAP[key];
   }
   return "";
 }
