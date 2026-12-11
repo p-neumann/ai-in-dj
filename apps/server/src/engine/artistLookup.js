@@ -218,21 +218,106 @@ function hasWordBoundaryMatch(haystack, needle) {
   return !isLetterOrDigit(before) && !isLetterOrDigit(after);
 }
 
+// Real defect found and sized 2026-12-11 (Ranjish, full 38,486-track
+// library audit, apps/server/manual-test/auditArtistSplit.mjs and
+// phase1-audit-output.json): the loop below used to scan the WHOLE,
+// unsplit artist field (e.g. "Bad Bunny Feat. Drake") against every
+// map key and return the first one found in ARTIST_GENRE_MAP's own
+// object-insertion order - so the answer depended on where an artist
+// happens to be typed in a ~90-line object literal, not on who is
+// actually billed first. Proven, not just theorized: reordering the
+// map's keys changed 1,367-1,505 real tracks' inferred genre on every
+// one of 5 random shuffles tested. 6,584 of 38,486 tracks resolved
+// outside the first-billed artist.
+//
+// A bracketed BPM-transition prefix like "(070-124)" is stripped
+// before any matching, for two reasons: (1) it's noise, not the
+// artist; (2) left in, it caused its own separate bug found during the
+// same audit - "(112-128) Cedric Gervais" (an EDM DJ, no connection to
+// the group) matched the literal "112" key and got tagged r&b purely
+// from the BPM numbers. 21 of 38,486 tracks were affected.
+//
+// The fix: try the whole (prefix-stripped) string as an exact
+// dictionary hit FIRST - this is what lets a single act whose own name
+// contains a delimiter (e.g. "earth wind & fire") resolve correctly
+// before anything below ever touches it. Only on a miss does it split
+// on a collaborator delimiter and commit to the FIRST-BILLED segment
+// alone - it never falls through to a later-billed name, since doing
+// that is the original bug. Multiple keys matching that one segment
+// are resolved by picking the LONGEST matching key (ties broken
+// alphabetically) instead of "whichever the loop sees first" - this is
+// what makes the result independent of the map's key order, proven by
+// a map-shuffle test (test/artistLookupOrderIndependence.test.js).
+//
+// Reverse-direction matching (the short segment found INSIDE a longer
+// key, e.g. "weeknd" inside "the weeknd") is kept, unrestricted, but
+// ONLY when nothing was split off - i.e. it behaves exactly as before
+// for a plain single-artist field, so artistLookupWordBoundary.test.js's
+// existing reverse-direction cases (Chainsmoker, Britney Spear, etc.)
+// are untouched. On a SPLIT segment (an artificially shortened fragment
+// of a real multi-artist credit), unrestricted reverse matching is
+// disabled entirely: tested against the real library, a 4-character
+// floor plus a prefix/suffix anchor still let real wrong answers
+// through (e.g. "Cham & Damian Marley" -> "chamillionaire" -> hip hop,
+// when Cham is actually a dancehall artist; "Play & Win" ->
+// "coldplay" -> rock) - a short fragment deliberately cut out of a
+// longer credit is just not a safe string to reverse-match. Per
+// Ranjish's own standard (2026-12-11): silence beats a confident lie.
+// This trades away some real recoveries too (the segment "chainsmokers"
+// cut from "Chainsmokers & Daya" no longer resolves via reverse match)
+// but introduces zero new wrong guesses, and every case traded away was
+// already returning no genre at all before this fix existed.
+var BPM_PREFIX_RE = /^\(\d{2,3}-\d{2,3}(?:\.\d+)?\)\s*/;
+// "cover" added 2026-12-11 (Ranjish): "X cover Y" means X is performing
+// Y's song - the performer is always the first name, a billing
+// convention, same as ft/feat/vs/x. Verified against the real library
+// first (247 real "cover" tracks, manual-test/auditCoverDelimiter.mjs)
+// before adding it: one real collision found - "Cover Girls" (a real
+// 1980s act, 1 track, no second artist at all) would otherwise split
+// into an empty first segment and "girls". Guarded below, not here -
+// see the empty-first-segment check in inferGenreLocal.
+var ARTIST_SPLIT_RE = /\s*(?:\bfeaturing\b|\bfeat\.?\b|\bft\.?\b|\bvs\.?\b|\bx\b|\bwith\b|\bcover\b|&|,)\s*/i;
+
+function stripBpmPrefix(s) {
+  return s.replace(BPM_PREFIX_RE, "");
+}
+
+function matchKeysIn(norm, allowUnrestrictedReverse) {
+  var candidates = [];
+  for (var key in ARTIST_GENRE_MAP) {
+    if (hasWordBoundaryMatch(norm, key)) { candidates.push(key); continue; }
+    if (allowUnrestrictedReverse && key.indexOf(norm) !== -1) candidates.push(key);
+  }
+  if (!candidates.length) return null;
+  // Deterministic regardless of ARTIST_GENRE_MAP's key order: longest
+  // match wins (most specific), ties broken alphabetically.
+  candidates.sort(function (a, b) { return b.length - a.length || (a < b ? -1 : a > b ? 1 : 0); });
+  return candidates[0];
+}
+
 export function inferGenreLocal(trackName) {
   var at = getArtistTitle(trackName);
-  var artist = (at.artist || trackName).toLowerCase().trim();
-  if (ARTIST_GENRE_MAP[artist]) return ARTIST_GENRE_MAP[artist];
-  for (var key in ARTIST_GENRE_MAP) {
-    // Forward direction (key found inside the real artist string): now
-    // requires a real word boundary. Reverse direction (the real
-    // artist string found inside a key) is UNCHANGED on purpose - see
-    // this function's own commit message for why a length-ratio fix
-    // was checked and rejected for that direction (it breaks a real
-    // match: "chainsmoker" against "the chainsmokers" is only a 0.688
-    // length ratio).
-    if (hasWordBoundaryMatch(artist, key) || key.indexOf(artist) !== -1) return ARTIST_GENRE_MAP[key];
-  }
-  return "";
+  var rawArtist = (at.artist || trackName || "").trim();
+  if (!rawArtist) return "";
+
+  var wholeNormalized = stripBpmPrefix(rawArtist.toLowerCase().trim());
+  if (ARTIST_GENRE_MAP[wholeNormalized]) return ARTIST_GENRE_MAP[wholeNormalized];
+
+  var afterPrefixStrip = stripBpmPrefix(rawArtist);
+  var parts = afterPrefixStrip.split(ARTIST_SPLIT_RE);
+  // A split that produces an EMPTY first segment means a delimiter word
+  // was the first word of the string, not a real separator between two
+  // names - e.g. "Cover Girls" (a real act) hitting the new "cover"
+  // token. Treat that as no split at all and fall back to the whole
+  // string, exactly as if the delimiter had never matched.
+  var firstPartEmpty = parts.length > 1 && !parts[0].trim();
+  var wasSplit = parts.length > 1 && !firstPartEmpty;
+  var segment = (wasSplit ? parts[0] : afterPrefixStrip).toLowerCase().trim();
+  if (!segment) return "";
+  if (ARTIST_GENRE_MAP[segment]) return ARTIST_GENRE_MAP[segment];
+
+  var matchedKey = matchKeysIn(segment, !wasSplit);
+  return matchedKey ? ARTIST_GENRE_MAP[matchedKey] : "";
 }
 
 function lookupGenderSingle(artist) {
