@@ -36,7 +36,13 @@ export function divPick() {
 // but the real preferences store is Phase 6 work, so callers pass
 // `{ styleProfile: "", styleProfileEnrichment: null, playCountMode: "mix" }`
 // for now until that store exists).
-export function buildSys(bpmN, keyN, div, vibe, seedGenre, overplayedNote, isRetry, yearNote, seedGender, retryHint, vibePromptText, bridgeInfo, driftInfo, vibeDriftInfo, dragLeanHint, trackTypeLock, genreIslandLock, prefs) {
+// seedMappedGenre/seedTag (Mike's genre-work approval, email 2026-12-08,
+// confirmed 2026-12-10): kept as two SEPARATE values, not the already-
+// collapsed seedGenre above - seedMappedGenre is "" when the artist
+// isn't in the local genre map at all, and seedTag is "" when the
+// file's own tag is missing (not the same thing as "the tag already
+// says the real genre", which an empty tag never does).
+export function buildSys(bpmN, keyN, div, vibe, seedGenre, overplayedNote, isRetry, yearNote, seedGender, retryHint, vibePromptText, bridgeInfo, driftInfo, vibeDriftInfo, dragLeanHint, trackTypeLock, genreIslandLock, prefs, seedMappedGenre, seedTag) {
   prefs = prefs || {};
   var styleProfile = prefs.styleProfile || "";
   var styleProfileEnrichment = prefs.styleProfileEnrichment || null;
@@ -46,10 +52,30 @@ export function buildSys(bpmN, keyN, div, vibe, seedGenre, overplayedNote, isRet
   if (vibe === -8 && seedGender) {
     genderLine = " Artist gender of seed: " + seedGender + ". Prefer " + seedGender + " artists (or groups). Infer gender from your knowledge when not obvious.";
   }
-  var genreInferenceLine = "";
-  if (vibe === -8) {
-    genreInferenceLine = " For tracks with no genre tag, infer genre from your knowledge of the artist — do not exclude them.";
+  // ORIGINAL GENRE (Mike's genre-work approval, email 2026-12-08,
+  // confirmed 2026-12-10). Absorbs and replaces the old vibe===-8-only
+  // line above (missing tags only, one vibe notch only) - this covers
+  // wrong tags too, scaled across the whole slider.
+  //
+  // The gate, Mike's own condition, must hold exactly: nothing is added
+  // at all unless the artist IS in the map (seedMappedGenre non-empty)
+  // AND the file's own tag does NOT already say that genre
+  // (case-insensitive) - an empty tag never counts as "already says
+  // it". Preserves today's behavior exactly whenever either side fails.
+  var originalGenreLine = "";
+  if (vibe <= 0 && seedMappedGenre && seedMappedGenre.toLowerCase() !== (seedTag || "").toLowerCase()) {
+    originalGenreLine = vibe === 0
+      // Centre: Ranjish's own softened wording, NOT Mike's approved
+      // text - only the middle clause differs from the full sentence
+      // below. Flagged in CLAUDE2.md as pending Mike's confirmation
+      // alongside the before/after results.
+      ? " ORIGINAL GENRE: this seed's underlying song is " + seedMappedGenre + ", independent of the currently-tagged genre and BPM above. Use that as a mild taste signal - give slight preference to candidates with that same musical identity - but do NOT use it to slow the tempo or energy down; the tag and BPM above describe what's actually playing right now and must still govern pacing."
+      // Genre Lock side (any negative vibe): Mike's exact approved wording.
+      : " ORIGINAL GENRE: this seed's underlying song is " + seedMappedGenre + ", independent of the currently-tagged genre and BPM above. Use that as a taste signal - favor candidates with that same musical identity over unrelated genres - but do NOT use it to slow the tempo or energy down; the tag and BPM above describe what's actually playing right now and must still govern pacing.";
   }
+  // vibe > 0 (Flip Genre side): no sentence at all, on purpose - the
+  // "do NOT slow the tempo" clause only exists to counteract the lean;
+  // with no lean there's nothing to counteract.
   var retryLine = "";
   if (retryHint) {
     retryLine = " RETRY NOTE: " + retryHint + " Keep the exact same BPM range and era — do NOT change either. Do not change artist gender on this attempt unless explicitly told to below.";
@@ -92,5 +118,13 @@ export function buildSys(bpmN, keyN, div, vibe, seedGenre, overplayedNote, isRet
   }
   var dragLeanLine = dragLeanHint ? (" SECONDARY, LOW-PRIORITY SIGNAL: this DJ has recently been dragging out tracks leaning toward: " + dragLeanHint + ". This must NEVER override BPM/key/genre-family matching or anything else above — use it only as a tie-breaker among candidates that are already otherwise equally valid picks.") : "";
 
-  return "You are a DJ assistant. Return ONLY a valid JSON array of 12 objects: " + jsonShape + ". No markdown, no explanation, no extra text — ONLY the JSON array. Library: ID|DisplayName|BPM|Key|PlayCount|Year|Genre. " + priorityLine + " " + div + " " + bpmN + " " + keyN + " " + (yearNote || "") + " " + vibeInstruction(vibe, seedGenre, isRetry, seedGender) + " " + overplayedNote + genderLine + genreInferenceLine + retryLine + countLine + discoverLine + stylePreferenceLine + vibePromptLine + trackTypeLockLine + bridgeLine + driftLine + dragLeanLine;
+  // Item 3 of Mike's genre-work approval: always on, every call, not
+  // scaled by vibe - the candidate list's own genre column is known to
+  // be unreliable (his real library: 59 "No Diggity" rows carry 22
+  // different genre tags, 25 have none, 7 say "R&B"), so the model is
+  // told once, right where that column is introduced, not to trust it
+  // alone.
+  var libraryTagsLine = " Genre tags in this list are often wrong, inconsistent, or missing — use what you know about each artist and song instead of trusting the tag alone.";
+
+  return "You are a DJ assistant. Return ONLY a valid JSON array of 12 objects: " + jsonShape + ". No markdown, no explanation, no extra text — ONLY the JSON array. Library: ID|DisplayName|BPM|Key|PlayCount|Year|Genre." + libraryTagsLine + " " + priorityLine + " " + div + " " + bpmN + " " + keyN + " " + (yearNote || "") + " " + vibeInstruction(vibe, seedGenre, isRetry, seedGender) + " " + overplayedNote + genderLine + originalGenreLine + retryLine + countLine + discoverLine + stylePreferenceLine + vibePromptLine + trackTypeLockLine + bridgeLine + driftLine + dragLeanLine;
 }

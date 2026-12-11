@@ -238,7 +238,15 @@ export async function recommendTrackCheat(request, provider) {
   const styleProfileEnrichment = requestStyleProfileEnrichment !== null ? requestStyleProfileEnrichment : (session ? session.styleProfileEnrichment : null);
 
   const seedName = getDisplayName(seedTrack);
-  const seedGenre = (seedTrack.genre && seedTrack.genre.trim()) || inferGenreLocal(seedName) || "";
+  // Mike's genre-work approval (email 2026-12-08, confirmed 2026-12-10):
+  // the ORIGINAL GENRE sentence needs the raw tag and the map-inferred
+  // genre kept SEPARATE, not collapsed - seedGenre below (used
+  // everywhere else, unchanged) already folds a missing tag into the
+  // map fallback, which would wrongly look identical to "the tag
+  // already says the real genre" if reused for the sentence's own gate.
+  const seedTag = (seedTrack.genre && seedTrack.genre.trim()) || "";
+  const seedMappedGenre = inferGenreLocal(seedName);
+  const seedGenre = seedTag || seedMappedGenre || "";
   const seedBpm = parseFloat(seedTrack.bpm || "0") || 0;
   const seedKey = (seedTrack.key || "").trim();
   const seedGender = inferArtistGender(seedName);
@@ -348,7 +356,7 @@ export async function recommendTrackCheat(request, provider) {
   }
 
   function sys(vibeForPrompt, isRetry, retryHint) {
-    return buildSys(bpmN, keyN, divPick(), vibeForPrompt, seedGenre, "", isRetry, yearNote, seedGender, retryHint, vibePromptText, bridgeInfo, driftInfo, vibeDriftInfo, nextDragLeanHint(), trackTypeLock, genreIslandLock, prefs);
+    return buildSys(bpmN, keyN, divPick(), vibeForPrompt, seedGenre, "", isRetry, yearNote, seedGender, retryHint, vibePromptText, bridgeInfo, driftInfo, vibeDriftInfo, nextDragLeanHint(), trackTypeLock, genreIslandLock, prefs, seedMappedGenre, seedTag);
   }
 
   let resolved;
