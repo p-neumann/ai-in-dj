@@ -76,7 +76,14 @@ const SEEDS = [
   { title: "Cruise (Remix) (Extend) (John Cha) (Clean)", artist: "Florida Georgia Line ft Nelly" },
   { title: "Ignition Fiesta (The Goodfellas Segway 67-93) (Clean)", artist: "R Kelly x Jay Z" },
   { title: "As Your Friend (Trans 70-128) | 2HOT VID EDIT", artist: "Afrojack ft. Chris Brown | Spindiana Jones Trapsition" },
-  { title: "0 to 100 (70-90 Transition) (Dirty)", artist: "Drake" }
+  { title: "0 to 100 (70-90 Transition) (Dirty)", artist: "Drake" },
+  // Four added 2026-12-10, after the artist-lookup word-boundary fix,
+  // specifically chosen to exercise the genre-sentence gate's edge
+  // cases (Ranjish's picks):
+  { title: "No Diggity (The Goodfellas)(Twerk Transition) (Clean)", artist: "Blackstreet" }, // tag says House - wrong tag, same song as seed 1
+  { title: "No Diggity [Extended]", artist: "Blackstreet" }, // empty tag
+  { title: "Billie Jean (Angelo Ferreri Remix) (Steve R) (Clean)", artist: "Michael Jackson" }, // tag says Pop - wrong tag, newly-added artist map entry
+  { title: "Party Up (DJ Kor Transition) Clean", artist: "DMX" } // tag says "Transition" - a filing label, not a genre at all
 ];
 
 function findSeed(spec) {
@@ -136,7 +143,6 @@ async function main() {
     note: "Stateless calls (no sessionId) - no chain/exclusion/cache state shared across seeds, so each seed's result depends only on the seed itself and the fixed settings above. This script's provider drops the pipeline's own 45s abort signal (see header comment) - not a change to the app's real timeout.",
     seeds: []
   };
-  out.repoCommit = commit; // always refreshed to the commit this run actually used
   out.lastRunAt = new Date().toISOString();
   if (!out.capturedAt) out.capturedAt = out.lastRunAt;
 
@@ -160,47 +166,67 @@ async function main() {
     out.seeds.push(entry);
   }
 
-  for (const spec of SEEDS) {
+  // Per-seed provenance, not a single top-level field that the next run
+  // would silently overwrite - this file can (and does, for "before")
+  // mix seeds captured under different commits/source states, and the
+  // only honest way to record that is per seed. sourceOverride is null
+  // here because this script always runs unmodified, at HEAD; a run
+  // where the working tree was hand-modified around the script (as the
+  // 4 added "before" seeds were, reverted to 4e5b191) records that by
+  // hand afterward, same as genre-before.json's seeds already do.
+  const capture = { repoCommit: commit, sourceOverride: null };
+
+  for (let i = 0; i < SEEDS.length; i++) {
+    const spec = SEEDS[i];
+    const progress = `[${i + 1}/${SEEDS.length}]`;
+
     if (alreadyOk.has(seedKey(spec))) {
-      console.log("skip (already succeeded): " + spec.title);
+      console.log(`${progress} skip (already succeeded): ${spec.title}`);
       continue;
     }
 
     const row = findSeed(spec);
     if (!row) {
-      console.error("NOT FOUND in library:", spec.title, "/", spec.artist);
-      replaceSeedResult({ requested: spec, found: false, ok: false, recordedAt: new Date().toISOString() });
+      console.error(`${progress} NOT FOUND in library: ${spec.title} / ${spec.artist}`);
+      replaceSeedResult({ requested: spec, found: false, ok: false, recordedAt: new Date().toISOString(), capture });
       writeOut(out);
       continue;
     }
 
     console.log("\n=== seed: " + row.title + " (" + row.artist + ") id=" + row.id + " genre=\"" + row.genre + "\" ===");
+    const seedStartedAt = Date.now();
     try {
       const { result, logs } = await captureLogs(() =>
         recommendTrackCheat({ library, seedTrackId: row.id, ...SETTINGS }, provider)
       );
+      const elapsedMs = Date.now() - seedStartedAt;
       replaceSeedResult({
         requested: spec,
         found: true,
         ok: true,
         recordedAt: new Date().toISOString(),
+        capture,
         seed: { id: row.id, title: row.title, artist: row.artist, bpm: row.bpm, key: row.key, genre: row.genre, playcount: row.playcount },
         response: result,
         serverLogs: logs
       });
+      console.log(`${progress} done: "${row.title}" - elapsedMs=${elapsedMs}`);
     } catch (err) {
       // Per-seed failure (e.g. a real double-timeout, or a real auth
       // error) is recorded, not fatal - the loop keeps going to the
       // next seed either way.
+      const elapsedMs = Date.now() - seedStartedAt;
       console.error("FAILED: " + spec.title + " - " + err.message);
       replaceSeedResult({
         requested: spec,
         found: true,
         ok: false,
         recordedAt: new Date().toISOString(),
+        capture,
         seed: { id: row.id, title: row.title, artist: row.artist, bpm: row.bpm, key: row.key, genre: row.genre, playcount: row.playcount },
         error: { message: err.message, retryReason: err.retryReason || null }
       });
+      console.log(`${progress} done (FAILED): "${row.title}" - elapsedMs=${elapsedMs}`);
     }
     writeOut(out); // after EVERY seed, success or failure
   }

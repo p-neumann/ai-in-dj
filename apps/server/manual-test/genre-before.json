@@ -8,7 +8,7 @@
     "playCountMode": "mix"
   },
   "sessionId": null,
-  "note": "Stateless calls (no sessionId) - no chain/exclusion/cache state shared across seeds, so each seed's result depends only on the seed itself and the fixed settings above. This script's provider drops the pipeline's own 45s abort signal (see header comment) - not a change to the app's real timeout.",
+  "note": "Stateless calls (no sessionId) - no chain/exclusion/cache state shared across seeds, so each seed's result depends only on the seed itself and the fixed settings above. This script's provider drops the pipeline's own 45s abort signal (see header comment) - not a change to the app's real timeout. Two different baselines make up this file's 10+4 seeds (see each seed's own capture.repoCommit/sourceOverride): the original 10 were captured at 944b34a, before the artist-lookup word-boundary fix existed; the 4 added 2026-12-10 were captured at 1f3557c (fix already in place) with trackCheat.js and promptBuilder.js temporarily reverted to their pre-57ce23a state (commit 4e5b191), so all 14 seeds reflect the SAME pre-genre-sentence prompt behavior despite the two different commits. The lookup fix was verified (manual-test/checkSeedGenreImpact.mjs) to change inferGenreLocal's answer for NONE of these 14 seeds, so the two baselines are genre-equivalent and directly comparable - the only thing that varies seed-to-seed in this file is which seed it is, not which lookup code ran.",
   "seeds": [
     {
       "requested": {
@@ -155,7 +155,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=4110 genreOnly=0 eraOnly=0 other=34335 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=80198 inputTokens=6092 outputTokens=9555 thinkingTokens=8302 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -302,7 +307,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=521 genreOnly=0 eraOnly=0 other=37950 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=112153 inputTokens=6980 outputTokens=12151 thinkingTokens=10823 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -449,7 +459,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=3007 genreOnly=0 eraOnly=0 other=35463 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=76057 inputTokens=5539 outputTokens=9026 thinkingTokens=7815 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -596,7 +611,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=3767 genreOnly=0 eraOnly=0 other=34705 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=37021 inputTokens=5999 outputTokens=4868 thinkingTokens=3552 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -743,7 +763,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=0 genreOnly=0 eraOnly=0 other=38470 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=68924 inputTokens=5668 outputTokens=8490 thinkingTokens=7218 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -890,7 +915,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=3884 genreOnly=0 eraOnly=0 other=34601 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=94034 inputTokens=5739 outputTokens=10557 thinkingTokens=9287 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -1037,7 +1067,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=1748 genreOnly=0 eraOnly=0 other=36733 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=52489 inputTokens=5245 outputTokens=5904 thinkingTokens=4745 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -1121,7 +1156,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=6814 genreOnly=0 eraOnly=0 other=31671 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=85288 inputTokens=6067 outputTokens=9668 thinkingTokens=8332 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -1268,7 +1308,12 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=3608 genreOnly=0 eraOnly=0 other=34867 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=68102 inputTokens=6225 outputTokens=8103 thinkingTokens=6825 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
     },
     {
       "requested": {
@@ -1415,10 +1460,569 @@
       "serverLogs": [
         "[track-cheat] candidate pool: genreEra=32 genreOnly=0 eraOnly=0 other=38443 (candidatePoolSize=100)",
         "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=70117 inputTokens=5760 outputTokens=8529 thinkingTokens=7177 stopReason=end_turn retried=false (real)"
-      ]
+      ],
+      "capture": {
+        "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
+        "sourceOverride": null,
+        "note": "Captured before the artist-lookup word-boundary fix existed (that fix landed later, as 1f3557c)."
+      }
+    },
+    {
+      "requested": {
+        "title": "No Diggity (The Goodfellas)(Twerk Transition) (Clean)",
+        "artist": "Blackstreet"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-11T02:19:49.327Z",
+      "seed": {
+        "id": 496,
+        "title": "No Diggity (The Goodfellas)(Twerk Transition) (Clean)",
+        "artist": "Blackstreet",
+        "bpm": "100",
+        "key": "3M",
+        "genre": "House",
+        "playcount": "1"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 7263,
+            "name": "50 Cent - Disco Inferno (CDJ Tall Boys Bounce Bitches Bootleg)",
+            "bpm": 103.01,
+            "key": "9M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 1,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 39043
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 39043,
+            "inputTokens": 5975,
+            "outputTokens": 4640,
+            "thinkingTokens": 3192,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=6805 genreOnly=0 eraOnly=0 other=31640 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=39043 inputTokens=5975 outputTokens=4640 thinkingTokens=3192 stopReason=end_turn retried=false (real)"
+      ],
+      "capture": {
+        "repoCommit": "1f3557c2a1b2fd4a90018e864ab7adef8c1e6fc3",
+        "sourceOverride": {
+          "files": [
+            "apps/server/src/routes/trackCheat.js",
+            "apps/server/src/engine/promptBuilder.js"
+          ],
+          "revertedTo": "4e5b191eb78c7424e75fbd77e6fe82388b9b6dad",
+          "reason": "Working tree had these two files checked out from 4e5b191 (the commit immediately before 57ce23a, the ORIGINAL GENRE sentence work) for the duration of this capture, so these 4 seeds ran the pre-genre-sentence prompt code. artistLookup.js was NOT reverted - it stayed at its fixed state from 1f3557c. Files were restored to HEAD immediately after this capture; git diff HEAD was empty for all three files afterward."
+        },
+        "note": "Captured with the artist-lookup word-boundary fix already in place."
+      }
+    },
+    {
+      "requested": {
+        "title": "No Diggity [Extended]",
+        "artist": "Blackstreet"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-11T02:20:53.691Z",
+      "seed": {
+        "id": 4045,
+        "title": "No Diggity [Extended]",
+        "artist": "Blackstreet",
+        "bpm": "88.53",
+        "key": "4M",
+        "genre": "",
+        "playcount": "1"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 25124,
+            "name": "Young Jeezy & Future - No Tears (Extended) - Dirty",
+            "bpm": 81,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 25488,
+            "name": "Young MA - Ooouuu [Xtendz]",
+            "bpm": 83,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 25246,
+            "name": "Drake - Energy (Unofficial Lip Sync Extended)",
+            "bpm": 86,
+            "key": "7M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 22392,
+            "name": "Carnage & ILoveMakonnen - I Like Tuh (CDJ Doc Roc ReDrum)",
+            "bpm": 87.51,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 25254,
+            "name": "J. Cole - Wet Dreamz (Extended)",
+            "bpm": 88,
+            "key": "6M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3048,
+            "name": "Pat Benatar - Love Is A Battlefield (ReDrum)",
+            "bpm": 90.58,
+            "key": "12M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 6634,
+            "name": "Chingy - Balla Baby (CDJ Extended)",
+            "bpm": 92.99,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 4084,
+            "name": "Craig Mack - Making Moves With Puff (12inch)",
+            "bpm": 93.84,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 6961,
+            "name": "Fat Joe & Ashanti - Whats Love (Stutter Intro)",
+            "bpm": 93.9,
+            "key": "9D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 10585,
+            "name": "Suga Free - Why U Bullshittin' (sHits Extended)",
+            "bpm": 94.98,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 64248
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 64248,
+            "inputTokens": 5777,
+            "outputTokens": 8294,
+            "thinkingTokens": 7010,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=4110 genreOnly=0 eraOnly=0 other=34335 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=64248 inputTokens=5777 outputTokens=8294 thinkingTokens=7010 stopReason=end_turn retried=false (real)"
+      ],
+      "capture": {
+        "repoCommit": "1f3557c2a1b2fd4a90018e864ab7adef8c1e6fc3",
+        "sourceOverride": {
+          "files": [
+            "apps/server/src/routes/trackCheat.js",
+            "apps/server/src/engine/promptBuilder.js"
+          ],
+          "revertedTo": "4e5b191eb78c7424e75fbd77e6fe82388b9b6dad",
+          "reason": "Working tree had these two files checked out from 4e5b191 (the commit immediately before 57ce23a, the ORIGINAL GENRE sentence work) for the duration of this capture, so these 4 seeds ran the pre-genre-sentence prompt code. artistLookup.js was NOT reverted - it stayed at its fixed state from 1f3557c. Files were restored to HEAD immediately after this capture; git diff HEAD was empty for all three files afterward."
+        },
+        "note": "Captured with the artist-lookup word-boundary fix already in place."
+      }
+    },
+    {
+      "requested": {
+        "title": "Billie Jean (Angelo Ferreri Remix) (Steve R) (Clean)",
+        "artist": "Michael Jackson"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-11T02:22:05.559Z",
+      "seed": {
+        "id": 3658,
+        "title": "Billie Jean (Angelo Ferreri Remix) (Steve R) (Clean)",
+        "artist": "Michael Jackson",
+        "bpm": "124",
+        "key": "11M",
+        "genre": "Pop",
+        "playcount": "0"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 9794,
+            "name": "Tiesto & Ava Max - The Motto (PeteDown Slam Intro)",
+            "bpm": 118,
+            "key": "11M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 9867,
+            "name": "Diplo & Sidepiece - On My Mind (Kingcat Bootleg Remix)",
+            "bpm": 126,
+            "key": "11M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 9753,
+            "name": "Jax Jones & MNEK - Where Did You Go (Slam Intro)",
+            "bpm": 127,
+            "key": "11M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 14556,
+            "name": "Katy Perry - Wide Awake (CDJ Unofficial Jumpsmokers Live vs Studio Remix)",
+            "bpm": 132,
+            "key": "11M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 8138,
+            "name": "Kungs vs Cookin On 3 Burners - This Girl (Mr. Sax Remix)",
+            "bpm": 122.13,
+            "key": "10D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 33401,
+            "name": "Calvin Harris vs Silk City vs Dua Lipa - One Kiss Electricity (Drezz Mash)",
+            "bpm": 124,
+            "key": "1M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 9073,
+            "name": "Drake & Rihanna - Too Good (Lemi Vice & Action Jackson Remix)",
+            "bpm": 125,
+            "key": "6M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 3951,
+            "name": "Galwaro & Gabry Ponte & Lizot vs Madonna - Like A Prayer (ReFix)",
+            "bpm": 125.01,
+            "key": "12D",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 33343,
+            "name": "Rihanna vs Throttle - Please Dont Stop The Music (Pinata Bootleg)",
+            "bpm": 126,
+            "key": "4M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 7694,
+            "name": "Britney Spears & Iggy Azalea - Pretty Girls (Crooklyn Mashup Wreckaz Big Room Bootleg)",
+            "bpm": 127.62,
+            "key": "12D",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 71763
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 71763,
+            "inputTokens": 5896,
+            "outputTokens": 8445,
+            "thinkingTokens": 7059,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=3773 genreOnly=0 eraOnly=0 other=34692 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=71763 inputTokens=5896 outputTokens=8445 thinkingTokens=7059 stopReason=end_turn retried=false (real)"
+      ],
+      "capture": {
+        "repoCommit": "1f3557c2a1b2fd4a90018e864ab7adef8c1e6fc3",
+        "sourceOverride": {
+          "files": [
+            "apps/server/src/routes/trackCheat.js",
+            "apps/server/src/engine/promptBuilder.js"
+          ],
+          "revertedTo": "4e5b191eb78c7424e75fbd77e6fe82388b9b6dad",
+          "reason": "Working tree had these two files checked out from 4e5b191 (the commit immediately before 57ce23a, the ORIGINAL GENRE sentence work) for the duration of this capture, so these 4 seeds ran the pre-genre-sentence prompt code. artistLookup.js was NOT reverted - it stayed at its fixed state from 1f3557c. Files were restored to HEAD immediately after this capture; git diff HEAD was empty for all three files afterward."
+        },
+        "note": "Captured with the artist-lookup word-boundary fix already in place."
+      }
+    },
+    {
+      "requested": {
+        "title": "Party Up (DJ Kor Transition) Clean",
+        "artist": "DMX"
+      },
+      "found": true,
+      "ok": true,
+      "recordedAt": "2026-12-11T02:23:06.712Z",
+      "seed": {
+        "id": 1151,
+        "title": "Party Up (DJ Kor Transition) Clean",
+        "artist": "DMX",
+        "bpm": "101.59",
+        "key": "6M",
+        "genre": "Transition",
+        "playcount": "4"
+      },
+      "response": {
+        "results": [
+          {
+            "trackId": 1147,
+            "name": "(126-100) E-40 & YG & IamSu & Problem vs Lil Jon - Function (CDJ Unofficial Transition)",
+            "bpm": 100,
+            "key": "5M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 546,
+            "name": "(094-070) Trey Songz vs 2 Chainz - 2 Reasons Birthday Song (Crooklyn Segue Transition)",
+            "bpm": 93.76,
+            "key": "10M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1782,
+            "name": "(126-094) Fat Joe & Cardi B & Anuel AA - Yes (CDJ Face Down Ass Up Transition) - Dirty",
+            "bpm": 94,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 342,
+            "name": "(070-094) Kid Ink & Jeremih & Spice - Nasty",
+            "bpm": 94,
+            "key": "10M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1619,
+            "name": "(130-095) VIC - Wobble (Crooklyn Transition Acapella Outro)",
+            "bpm": 95,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1354,
+            "name": "(128-097) Major Lazer & Tyga & Bruno Mars & Mystic - Bubble Butt (Crooklyn Hype Transition)",
+            "bpm": 97,
+            "key": "2M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 389,
+            "name": "(073-100) DJ Khaled vs Emma Stone vs T-Pain - All I Do Is Win Up Down Do This All Day (Wordplay Transition)",
+            "bpm": 99.94,
+            "key": "9M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 879,
+            "name": "(102-128) DJ Katch & Greg Nice & DJ Kool & Deborah Lee - The Horns (CDJ Party Starter Transition)",
+            "bpm": 102.22,
+            "key": "4M",
+            "camp": null,
+            "lane": "pure",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1423,
+            "name": "(128-103) Drop City Yacht Club & Jeremih - Crickets (PeteDown Transition)",
+            "bpm": 102.95,
+            "key": "1M",
+            "camp": null,
+            "lane": "crossover",
+            "crossoverGenre": null
+          },
+          {
+            "trackId": 1918,
+            "name": "(087-106) Rihanna & Jay-Z - Umbrella (CDJ Lozado & Jazzlyn Soares OG to ReFix Transition)",
+            "bpm": 106.33,
+            "key": "8M",
+            "camp": null,
+            "lane": "native",
+            "crossoverGenre": null
+          }
+        ],
+        "candidatePoolSize": 100,
+        "requested": 20,
+        "returned": 10,
+        "fallbackDepth": 0,
+        "cached": false,
+        "mode": "none",
+        "trigger": "freshSeed",
+        "chain": null,
+        "superseded": false,
+        "stateVersion": null,
+        "simulated": false,
+        "effortUsed": "default",
+        "retried": false,
+        "retryReason": null,
+        "timingsMs": {
+          "ai": 60887
+        },
+        "aiCalls": [
+          {
+            "model": "claude-sonnet-5",
+            "effort": "default",
+            "elapsedMs": 60887,
+            "inputTokens": 6839,
+            "outputTokens": 7005,
+            "thinkingTokens": 5516,
+            "stopReason": "end_turn",
+            "retried": false,
+            "retryReason": null,
+            "simulated": false
+          }
+        ]
+      },
+      "serverLogs": [
+        "[track-cheat] candidate pool: genreEra=522 genreOnly=0 eraOnly=0 other=37938 (candidatePoolSize=100)",
+        "[track-cheat] AI call: model=claude-sonnet-5 effort=default elapsedMs=60887 inputTokens=6839 outputTokens=7005 thinkingTokens=5516 stopReason=end_turn retried=false (real)"
+      ],
+      "capture": {
+        "repoCommit": "1f3557c2a1b2fd4a90018e864ab7adef8c1e6fc3",
+        "sourceOverride": {
+          "files": [
+            "apps/server/src/routes/trackCheat.js",
+            "apps/server/src/engine/promptBuilder.js"
+          ],
+          "revertedTo": "4e5b191eb78c7424e75fbd77e6fe82388b9b6dad",
+          "reason": "Working tree had these two files checked out from 4e5b191 (the commit immediately before 57ce23a, the ORIGINAL GENRE sentence work) for the duration of this capture, so these 4 seeds ran the pre-genre-sentence prompt code. artistLookup.js was NOT reverted - it stayed at its fixed state from 1f3557c. Files were restored to HEAD immediately after this capture; git diff HEAD was empty for all three files afterward."
+        },
+        "note": "Captured with the artist-lookup word-boundary fix already in place."
+      }
     }
   ],
-  "repoCommit": "944b34a2ec12011f716ec04738d777a3027a2861",
-  "lastRunAt": "2026-12-10T01:32:12.395Z",
+  "lastRunAt": "2026-12-11T02:19:10.072Z",
   "capturedAt": "2026-12-10T00:19:49.743Z"
 }
