@@ -377,6 +377,7 @@ Lite 5.1.0 on macOS 27 differs from Mike's setup in edition, version and macOS.
 
 1. Same library location, tables and `/` + `portable_id` path rule (and how external drives look).
 2. Same Deck Watcher signals **with a controller connected**; Pro has more decks.
+   *Confirmed 2026-12-16 on Mike's Mac, all 4 decks (see "Pro check 2" below).*
 3. When Pro exports: also ~30 s after crate changes mid-session? Does a deck load trigger it?
 4. Does an M3U dropped on empty crate-panel space create a crate (Mike's own tip)?
 5. Same `["Files"]`-only drag payload on Sonoma.
@@ -477,6 +478,72 @@ Serato's folders was changed; `user_tokens.json` was not opened.
   (Pro check 1, Prompt 1 step 5 in `docs/design-notes/phase-8-pro-checks.md`).
 
 Demo library only: field coverage on a real library is still unknown.
+
+## Pro check 2 (Mike's Mac, 2026-12-16)
+
+**Setup:** video call, Mike sharing his screen; Hannah guided, Ranjish took notes.
+Serato DJ Pro (version not re-checked on the call; last reported as 5.0.0),
+macOS Sonoma, **Pioneer DDJ-REV5, 4 decks**. Runbook: Part B of
+`docs/design-notes/phase-8-pro-checks.md`. Mike pasted a command that copied
+`master.sqlite*` to `/tmp/ccdj-check` and read the copy with
+`sqlite3 -readonly` (last 4 `history_entry` rows; no song names or paths).
+Nothing was written to Serato's folders. The loads used tracks from his real
+library: loading a deck is not destructive (CLAUDE.md rule 8), and the only
+side effect is these loads appearing in Serato's own History for that session.
+`sqlite3` was present; **no macOS permission prompt** appeared for Terminal.
+
+**Load methods:** keyboard (Shift+Left Arrow loads decks 1 and 3,
+Shift+Right Arrow loads decks 2 and 4) unless noted; step c was a mouse drag.
+The controller load button was asked for in steps b and k (deck 1).
+
+| # | Action | Row id | Deck | `end_time` | Matches? |
+|---|---|---|---|---|---|
+| a | Baseline (no action) | top 112107 (his last session, ended 01:11:54) | 1 | ended | Baseline, nothing on any deck |
+| b | Loaded, deck 1 (controller) | 112108 (15:36:27) | 1 | -1 | Yes |
+| c | Loaded, deck 2 (mouse drag) | 112109 (15:37:48) | 2 | -1 | Yes |
+| d | Selected (highlight only) | no new row | | | Yes |
+| e | Played deck 1, paused | no new row | | | Yes |
+| f | Loaded, deck 1, new track | 112110 (15:42:26) | 1 | -1; **112108 ended 15:42:26**, same second | Yes |
+| g | Loaded, deck 3 | 112111 (15:44:24) | 3 | -1 | Yes |
+| h | Loaded, deck 4 | 112112 (15:44:53) | 4 | -1 | Yes |
+| i | Loaded, deck 2 again | 112113 (15:45:29) | 2 | -1; top row = deck 2 | Yes |
+| j | Ejected deck 3 | no new row | 3 | **112111 ended 15:46:04** | Yes |
+| k1 | Loaded, deck 1 (controller) | 112114 (15:46:44) | 1 | -1 | Yes |
+| k2 | Loaded, deck 2 | 112115 (15:47:17) | 2 | -1; **112113 ended 15:47:17**, same second | Yes |
+
+**Findings**
+
+- **Deck Watcher's signal holds on Pro with a controller, on all 4 decks.**
+  Every load added exactly one `history_entry` row with the right deck and
+  `end_time = -1`, whether loaded by keyboard, mouse drag or controller.
+  Selecting and playing/pausing added no row; an eject only filled in the
+  row's `end_time`.
+- **Newest id = most recent load on any deck** (step i): Auto Seed's rule
+  (decision 0024) can use the highest id.
+- **`device` is `midi_pioneer_DDJ_REV5` on every row**, including rows from
+  his earlier sessions and the mouse-drag load. It names the connected
+  controller, not how the track was loaded, so it cannot tell load methods
+  apart (8a without a controller: `Offline`).
+- **His table is large:** ids above 112,000. Deck Watcher should look only for
+  rows with an id above the last one it saw.
+- **Not observed:** the `end_time` of 112109 and 112110 after their decks were
+  reloaded (steps i and k1); those rows were below the 4 rows shown. Every
+  replacement that was visible (f, k2) closed the old row in the same second.
+- Timing (load → row visible) was not measured on this call; 8a measured
+  0.4–1.4 s.
+
+**Status:** Pro check 2 **passed**. 8d (Deck Watcher, Auto Seed) can be built on
+`history_entry`.
+
+### Mike's answers on the call
+
+1. **Tracks on an unplugged drive ("offline") are not recommended.** If a
+   streaming service is decided later, he'd fill a shortfall from it (e.g.
+   Spotify). This changes what is recommended, so it needs a decision record
+   (CLAUDE.md 1.7) before it is built.
+2. **New downloads go into Serato right away** (he adds them himself). So
+   CCDJ's Serato import covers them, and "add a folder" (8b-2) isn't urgent.
+3. Meeting with Dr. Wang (hosting, early build): Mike is flexible on any day.
 
 ## Questions for Mike (raised by this spike)
 1. **Which Serato DJ version and edition does he run, on which macOS?** The
