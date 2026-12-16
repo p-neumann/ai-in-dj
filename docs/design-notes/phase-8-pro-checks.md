@@ -180,6 +180,8 @@ other sections. Show me the diff and stop.
 
 **Goal:** confirm Deck Watcher's signal on Mike's real setup: with a controller, does loading a track on a deck add a `history_entry` row with the right deck number, and does `end_time = -1` mean "still loaded"?
 
+**Mike's setup (his email, 2026-12-14):** Serato DJ Pro 5.0.0, **Pioneer DDJ-REV5, 4 decks**. He rarely uses decks 3 and 4, but CCDJ must watch all 4, and Auto Seed uses the **most recent load on any deck**. Hannah guides the call (Wed 2026-12-16, 3:30pm); Ranjish fills in the results table.
+
 This only **reads a copy** of his database and prints deck numbers and times, **not track names**. Nothing in his library changes; loading a track on a deck is something he does every gig. Mike shares his screen; you tell him what to paste.
 
 ### Ask Mike to have ready
@@ -187,7 +189,35 @@ This only **reads a copy** of his database and prints deck numbers and times, **
 - Serato DJ Pro open, **controller plugged in**.
 - The **Terminal** app open (Applications → Utilities → Terminal).
 - Screen sharing on (Zoom or similar).
-- Optional, for check 1b on his real drive: **VideoDJQ plugged in** (ask him first; see the end of this section).
+- Serato showing **all 4 decks** on screen (ask him to switch to his 4-deck view if he normally uses 2).
+
+Tell him beforehand: these test loads will appear in Serato's own History for that session. Nothing else in his library changes.
+
+### What to say (Hannah's script)
+
+**How it works:** Mike shares his screen. Hannah pastes each command into the call's chat; Mike copies it into Terminal on his Mac and presses Enter. The command runs on his Mac, and the result prints in his Terminal, which we read from his shared screen. No file leaves his Mac, and we never control his computer. Have the three commands (setup, snapshot, clean-up) ready in a note before the call.
+
+**Opening (~2 min)**
+- "This is the Serato check: we'll watch what Serato records when you load tracks, so CCDJ can follow your decks automatically (Deck Watcher and Auto Seed)."
+- "Nothing in your library changes. The command copies Serato's database to a temporary folder and reads the copy. It shows deck numbers and times, never song names. We delete the copy at the end."
+- "These test loads will show up in Serato's History for today's session."
+- Ask him to: share his screen, open Terminal, plug in the controller, switch Serato to the 4-deck view.
+- Note his Serato version (in Serato's settings) and confirm the controller is the DDJ-REV5.
+
+**During (~25 min)**
+- Before each step, say what to do in plain words, e.g. "Load any track on deck 1 with the load button on your controller, then paste the command again."
+- After each paste, read the **top row** out loud, e.g. "New row, deck 1, still on deck. That's what we expected."
+- If something is unexpected, don't try to fix it on the call: Ranjish writes it down.
+
+**Closing (~5 min)**
+- Mike pastes the clean-up command.
+- Short summary: "Everything matched", or "Here's what was different; we'll look into it."
+- Two questions for Mike (his call; they affect recommendations and the library import):
+  1. If the VideoDJQ drive is unplugged, its tracks show as "offline" in CCDJ. **Should offline tracks still be recommended?** (Suggestion: no, since he couldn't play them.)
+  2. **Do new downloads (`~/Desktop/DJ Downloads`) go into Serato right away, or stay outside Serato for a while?** CCDJ's import reads Serato's own library, so tracks Serato doesn't know are invisible to CCDJ unless "add a folder" (8b-2) scans that folder directly. The answer decides how early 8b-2 is needed.
+- Next steps: "Ranjish is checking the rest on his own Mac this week. I'm starting the Serato library import and the enrichment design."
+- If he asks about the early build: "We're close on the app side, and Ranjish is working on the Mac build. The main open item is where the server runs and who pays for it. I'm setting up a short meeting with you, Dr. Wang and Ranjish to decide that, and I'll give you a date after it." Then **ask which days work** for that meeting.
+- Afterwards: record his answers to the two questions (decision record if he decides; `docs/QUESTIONS.md` if not).
 
 ### Steps
 
@@ -197,27 +227,74 @@ This only **reads a copy** of his database and prints deck numbers and times, **
 mkdir -p /tmp/ccdj-check
 ```
 
-**2. Snapshot command.** Mike pastes this after **every** action below. It copies the database to `/tmp` and shows the last 4 deck loads (deck, controller name, start, end), with no song names:
+**2. Snapshot command.** Mike pastes this after **every** action below. It copies the database to `/tmp` and shows the last 4 deck loads (deck, controller name, start, end), with no song names. Times are shown as clock times; `ended` shows `-1 (on deck)` while a track is still loaded:
 
 ```
-cd "$HOME/Library/Application Support/Serato/Library" && cp master.sqlite* /tmp/ccdj-check/ && sqlite3 -readonly /tmp/ccdj-check/master.sqlite "SELECT id, deck, device, start_time, end_time FROM history_entry ORDER BY id DESC LIMIT 4;"
+cd "$HOME/Library/Application Support/Serato/Library" && cp master.sqlite* /tmp/ccdj-check/ && sqlite3 -readonly -header -column /tmp/ccdj-check/master.sqlite "SELECT id, deck, device, time(start_time,'unixepoch','localtime') AS started, CASE end_time WHEN -1 THEN '-1 (on deck)' ELSE time(end_time,'unixepoch','localtime') END AS ended FROM history_entry ORDER BY id DESC LIMIT 4;"
 ```
 
 If macOS asks whether Terminal may access files, he allows it. **Write down that the prompt appeared** (it matters for the real app's first launch). If `sqlite3` is not found, stop there and tell Hannah; don't install anything on Mike's Mac.
 
+**What you'll see.** The output is only these five columns. Example after step c (the numbers and device name are made up; Pro may write something different):
+
+```
+id  deck  device    started   ended
+--  ----  --------  --------  ------------
+43  2     DDJ-REV5  15:41:10  -1 (on deck)
+42  1     DDJ-REV5  15:40:02  -1 (on deck)
+41  1     Offline   20:12:25  20:41:16
+40  2     Offline   20:05:11  20:41:16
+```
+
+- **id** only goes up, so the top row is always the newest load. Compare the top id with the previous snapshot: higher means a new row appeared.
+- **deck** is 1-4. **device** is what loaded it (8a without a controller said `Offline`).
+- **ended** is `-1 (on deck)` while the track is still on the deck. Serato stores `end_time = -1` as "not ended yet" and writes the real time when the track is replaced, ejected, or Serato quits.
+- Older rows from past sessions can appear underneath; only the rows with ids above the baseline (step a) matter.
+- The **action** and **clock time** are not in the output: Ranjish writes those down himself.
+
 **3. Actions.** Note the clock time of each action, then paste the snapshot command:
 
-| # | Mike does | Expect |
-|---|---|---|
-| a | Snapshot before anything | Baseline row ids |
-| b | Load a track on **deck 1** | New row, `deck = 1`, `end_time = -1`, `device` = his controller (8a without controller said `Offline`) |
-| c | Load a track on **deck 2** | New row, `deck = 2`, `end_time = -1` |
-| d | **Play** deck 1 for ~10 s, then pause | **No new row** (a play isn't a load) |
-| e | Load a different track on deck 1 | Old deck 1 row gets an `end_time`, new deck 1 row with `-1` |
-| f | If his controller has **decks 3/4**: load on deck 3 | `deck = 3`? |
-| g | Repeat b and c once | Same result |
+| # | Mike does | Expect | Why it matters |
+|---|---|---|---|
+| a | Snapshot before anything | Baseline row ids | So we can tell which rows are new |
+| b | Load a track on **deck 1** with the **controller's load button** | New row, `deck = 1`, `end_time = -1`, `device` = his controller (8a without controller said `Offline`) | The main question: controller loads are seen |
+| c | Load a track on **deck 2** by **dragging it with the mouse** | New row, `deck = 2`, `end_time = -1` | Both ways he loads at gigs |
+| d | Only **highlight** a track in his library (don't load it) | **No new row** (selected isn't loaded) | Browsing must not count as a seed |
+| e | **Play** deck 1 for ~10 s, then pause | **No new row** (a play isn't a load) | Pressing play isn't a new track |
+| f | Load a different track on deck 1 | Old deck 1 row gets an `end_time`, new deck 1 row with `-1` | We can tell when a track leaves a deck |
+| g | Load a track on **deck 3** | New row, `deck = 3`, `end_time = -1` | He wants all 4 decks watched; 8a only saw 2 |
+| h | Load a track on **deck 4** | New row, `deck = 4`, `end_time = -1` | Same |
+| i | Load a track on **deck 2** again | Newest row (highest id) is `deck = 2`: "most recent load on any deck" for Auto Seed | Auto Seed's rule |
+| j | **Eject** deck 3 | Deck 3's row gets an `end_time`; no new row | An eject must not look like a load |
+| k | Repeat b and c once | Same result | Shows it wasn't a one-off |
 
-Record a table: action, clock time, row id, deck, device, `end_time`, matches expectation yes/no.
+**What the results mean:**
+
+- **Everything matches:** 8d can be built on `history_entry`; check 2 passes.
+- **No row from controller loads:** a real problem for 8d. Write it down, tell Mike, look for another signal later (8a saw Serato's log mention loads too).
+- **Different deck numbers or `device` value:** usually fine. Record what Pro writes; 8d uses that.
+- **A play or highlight adds a row:** 8d must filter those out. Record exactly what the extra row looks like.
+- **`sqlite3` missing or Terminal blocked:** stop, write it down, install nothing on his Mac.
+
+### Results table (Ranjish fills in during the call)
+
+Ranjish copies this blank table into a doc he shares with Hannah during the call, so both can see it live. Afterwards it goes into `docs/serato-spike.md` (see "After the call"). Label each action loaded / played / selected / ejected.
+
+| # | Action (loaded / played / selected / ejected) | Clock time | Row id | Deck | Device | Ended | Matches? |
+|---|---|---|---|---|---|---|---|
+| a | baseline | | | | | | |
+| b | loaded, deck 1, controller button | | | | | | |
+| c | loaded, deck 2, mouse drag | | | | | | |
+| d | selected (highlight only) | | | | | | |
+| e | played deck 1, paused | | | | | | |
+| f | loaded, deck 1, new track | | | | | | |
+| g | loaded, deck 3 | | | | | | |
+| h | loaded, deck 4 | | | | | | |
+| i | loaded, deck 2 again | | | | | | |
+| j | ejected deck 3 | | | | | | |
+| k | repeat b and c | | | | | | |
+
+Also note: Mike's Serato version, the controller model, and whether a permission prompt appeared.
 
 **4. Clean up (Mike pastes):**
 
@@ -226,6 +303,8 @@ rm -rf /tmp/ccdj-check
 ```
 
 ### Optional: check 1b on Mike's real drive (only if he agrees)
+
+**Not on the 2026-12-16 call:** Part A's USB test won't be done yet. Do it on a later call.
 
 Only after Part A's USB test is done, and only if Mike says yes. This reads a **copy** of the drive's library and prints **counts only**, no paths or song names.
 
