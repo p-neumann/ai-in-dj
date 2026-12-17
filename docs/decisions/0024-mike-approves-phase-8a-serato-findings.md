@@ -12,7 +12,7 @@ His answers, by question:
 
 | # | Question | Mike's answer |
 |---|---|---|
-| 1 | Reading the library | **OK.** Read the **whole Serato library ("All")**, not just what's in crates, **from every Serato folder CCDJ can find**: the Mac's and each connected drive's. Crates are extra information; some DJs don't keep everything in crates. Keep **"add a folder"** as a backup for music outside Serato. |
+| 1 | Reading the library | **OK.** Read the **whole Serato library ("All")**, not just what's in crates, **from every Serato folder CCDJ can find**: the Mac's and each connected drive's. Crates are extra information; some DJs don't keep everything in crates. Keep **"add a folder"** as a backup for music outside Serato. *(Changed 2026-12-16: Mike dropped "add a folder"; CCDJ only sees songs in Serato. See decision 0025.)* |
 | 2 | Deck detection | **OK.** Auto Seed uses the **most recent load into either deck**. |
 | 3 | Drag and drop, counted at drag start | **OK** ("perfect"). |
 | 4 | Deck Watcher relies on Serato's private files; shows "unavailable" if an update breaks it | **OK for version 1.** He expects small Serato updates are unlikely to break it. |
