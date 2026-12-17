@@ -479,6 +479,76 @@ Serato's folders was changed; `user_tokens.json` was not opened.
 
 Demo library only: field coverage on a real library is still unknown.
 
+## External drive on Windows (8b Step B, USB stick, 2026-12-16)
+
+**Environment:** Serato DJ Lite 4.0.10 on Windows 11. A 14.6 GB **FAT32**
+USB stick with **no volume label**, mounted as `D:` (it already held an
+unrelated `UPG` folder, left untouched). Three Serato demo tracks were copied
+into `D:\CCDJ-Test\` and that folder was dragged onto Serato's "All" track
+list. Databases were read by copying `master.sqlite*`, `root.sqlite*` and the
+stick's `location.sqlite*` to a scratch folder and opening the **copies**
+read-only (`spikes/serato/windows/usb_inspect.py`; no SHA-256 check this
+time). Nothing in Serato's folders was changed; `user_tokens.json` and
+`Library/Backups` were not opened.
+
+**What Serato created on the stick** (after adding the folder and quitting):
+
+```
+D:\_Serato_\database V2                  (1,755 bytes)
+D:\_Serato_\neworder.pref                (0 bytes)
+D:\_Serato_\Library\location.sqlite      (258,048 bytes)
+D:\_Serato_\Library\Backups\location.sqlite-backup-<date>.zip
+```
+
+The same layout Mike described on his VideoDJQ drive.
+
+**Findings**
+
+- **The tracks are listed in both databases.** The stick's own
+  `location.sqlite` has an `asset` table (same columns as `master.sqlite`'s)
+  with the 3 tracks; the computer's `master.sqlite` also lists them (assets
+  20–22) with `location_id = 2`.
+- **No drive letter is stored anywhere.** `portable_id` is relative to the
+  drive root (`CCDJ-Test/ScratchBeat1.mp3`), and `location.path` is NULL for
+  both rows. **Path rule for an external drive: the root of the drive whose
+  `_Serato_` folder holds the database + `portable_id`**: `D:/` +
+  `portable_id`, 3 of 3 files exist. Same rule as the system drive (`C:/` +
+  `portable_id`).
+- **How the computer links the stick:** `master.sqlite`'s `location` table
+  has one row per Serato database: row 1 = the system drive's library, row 2
+  = the stick (row 2 already existed, empty, before the stick was added; it
+  got a uuid when the stick was added). The stick's `location.sqlite` has a
+  `master` table naming the computer's library (its uuid = `root.sqlite`'s
+  `master.uuid`), with the same `last_sync_time` and `last_sync_secret` as
+  `location` row 2. Row 2's own uuid was not found in the stick's database.
+  So `master.sqlite` alone cannot tell which connected drive row 2 is.
+- **Unplugging, with Serato open:** the stick's tracks **disappeared from
+  Serato's list** (hidden, not deleted). In `master.sqlite` they were still
+  there with **`is_missing = 0`**, and `location` row 2 was unchanged
+  (`show_when_disconnected = 0`, which fits "hide while disconnected").
+  **Plugging it back in** (Serato still open, same letter `D:`) showed them
+  again.
+- **Not tested:** a different drive letter (it came back as `D:`; changing it
+  needs Disk Management, and no letter is stored, so CCDJ doesn't depend on
+  it). Renaming a drive matters on the Mac (`/Volumes/<name>`): Ranjish's
+  Pro check 1b.
+
+**What this means for 8b**
+
+- **Find external libraries by scanning connected drives** for
+  `_Serato_/Library/location.sqlite`, and read each drive's own database;
+  build paths as that drive's root + `portable_id`. This is also what Mike
+  asked for (decision 0024: every Serato folder CCDJ can find).
+- **Offline detection is CCDJ's job:** Serato's `is_missing` stays 0 for an
+  unplugged drive, so CCDJ marks a drive's tracks offline when its `_Serato_`
+  folder isn't on any connected drive (decision 0025: offline tracks are not
+  recommended).
+- The tracks also appear in `master.sqlite`, so 8b must not import them twice
+  (match by drive + `portable_id`).
+
+The stick is kept as-is (demo tracks + its `_Serato_` folder) as a ready-made
+test drive for 8b.
+
 ## Pro check 2 (Mike's Mac, 2026-12-16)
 
 **Setup:** video call, Mike sharing his screen; Hannah guided, Ranjish took notes.
